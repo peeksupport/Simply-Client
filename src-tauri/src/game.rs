@@ -29,7 +29,9 @@ fn fetch(f: &File) -> Result<(), String> {
     fs::rename(tmp, &f.path).map_err(s)
 }
 
-fn download(files: Vec<File>) -> Result<(), String> {
+fn download(files: Vec<File>, app: Option<&tauri::AppHandle>) -> Result<(), String> {
+    let total = files.len().max(1);
+    let done = std::sync::atomic::AtomicUsize::new(0);
     let queue = Mutex::new(files.into_iter());
     let error = Mutex::new(None);
     thread::scope(|sc| {
@@ -38,7 +40,11 @@ fn download(files: Vec<File>) -> Result<(), String> {
                 let next = queue.lock().unwrap().next();
                 let Some(f) = next else { break };
                 if error.lock().unwrap().is_some() { break; }
-                if let Err(e) = fetch(&f) { *error.lock().unwrap() = Some(e); }
+                if let Err(e) = fetch(&f).or_else(|_| fetch(&f)).or_else(|_| fetch(&f)) { *error.lock().unwrap() = Some(e); }
+                let n = done.fetch_add(1, Ordering::SeqCst) + 1;
+                if n * 100 / total != (n - 1) * 100 / total {
+                    if let Some(a) = app { let _ = a.emit("progress", format!("Descargando {}%", n * 100 / total)); }
+                }
             });
         }
     });
@@ -84,7 +90,7 @@ fn performance_mods(mc: &str, dir: &Path) -> Result<(), String> {
         let Some(f) = list[0]["files"].as_array().and_then(|a| a.iter().find(|f| f["primary"] == true).or(a.first())) else { continue };
         files.push(File { url: st(&f["url"])?.into(), path: safe(dir, st(&f["filename"])?)?, sha1: f["hashes"]["sha1"].as_str().map(String::from), size: None });
     }
-    download(files)?;
+    download(files, None)?;
     fs::create_dir_all(dir).map_err(s)
 }
 
@@ -171,7 +177,7 @@ fn run(app: &tauri::AppHandle, inst: Instance, opt: Options) -> Result<u64, Stri
         if h.len() != 40 || !seen.insert(h) { continue; }
         files.push(File { url: format!("https://resources.download.minecraft.net/{}/{h}", &h[..2]), path: assets.join("objects").join(&h[..2]).join(h), sha1: Some(h.into()), size: o["size"].as_u64() });
     }
-    download(files)?;
+    download(files, Some(app))?;
 
     if inst.loader == "Fabric" {
         step("Instalando mods de rendimiento…");

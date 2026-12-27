@@ -40,9 +40,18 @@ function cards() {
     return b;
   }));
 }
+function indicator() {
+  const b = $('tabs').children[sel];
+  $('ind').style.width = b ? `${b.offsetWidth}px` : '0';
+  if (b) $('ind').style.transform = `translateX(${b.offsetLeft - $('tabs').offsetLeft - $('tabs').scrollLeft}px)`;
+}
+$('tabs').onscroll = indicator; window.onresize = indicator;
+$('err').onclick = () => { $('err').textContent = ''; };
 function draw() {
   $('tabs').replaceChildren(...items.map((it, i) => {
-    const b = button(it.name, i === sel, () => pick(i));
+    const b = button('', i === sel, () => pick(i));
+    const n = document.createElement('b'), m = document.createElement('small');
+    n.textContent = it.name; m.textContent = `${it.loader} ${it.version}`; b.append(n, m);
     b.title = `${it.name} (clic derecho para editar)`; b.dataset.loader = it.loader; b.draggable = true;
     b.oncontextmenu = e => { e.preventDefault(); pick(i); edit(it); };
     b.ondragstart = () => { dragged = i; };
@@ -55,6 +64,7 @@ function draw() {
     return b;
   }));
   $('tabs').children[sel]?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  indicator();
   cards();
   const it = items[sel];
   $('name').textContent = it ? it.name : 'Creá tu primera instancia';
@@ -132,6 +142,7 @@ $('del').onclick = e => {
 };
 
 function apply() {
+  $('ramv').textContent = `${cfg.ram / 1024} GB`;
   document.body.classList.toggle('still', !cfg.anim);
   document.documentElement.style.setProperty('--blue', cfg.accent);
   document.documentElement.style.setProperty('--dim-bg', cfg.dim / 100);
@@ -146,6 +157,9 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('[data-page]').forEach(p => p.hidden = p.dataset.page !== b.dataset.tab);
 });
+const set = (key, value) => { const el = document.querySelector(`[data-cfg="${key}"]`); el[el.type === 'checkbox' ? 'checked' : 'value'] = value; el.oninput(); };
+document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => set('accent', b.dataset.color));
+$('reset').onclick = () => Object.entries(defaults).forEach(([k, v]) => set(k, v));
 apply(); setInterval(() => $('opts').open && apply(), 3000);
 
 const showUser = name => { user = name; $('acc').textContent = name || 'Iniciar sesión'; $('who').textContent = name || 'No iniciaste sesión'; $('out').hidden = !name; };
@@ -158,7 +172,10 @@ $('acc').onclick = async () => {
 };
 $('out').onclick = () => invoke('logout').then(() => showUser(null)).catch(fail);
 
-window.__TAURI__.event.listen('progress', e => { status = e.payload; draw(); });
+window.__TAURI__.event.listen('progress', e => {
+  status = e.payload;
+  if (status.startsWith('Descargando')) $('play').textContent = status; else draw();
+});
 $('play').onclick = async () => {
   const it = items[sel];
   busy = true; status = 'Preparando…'; $('err').textContent = ''; draw();

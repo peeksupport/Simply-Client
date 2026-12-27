@@ -82,6 +82,17 @@ pub fn session(app: &tauri::AppHandle) -> Result<Session, String> {
     Ok(x)
 }
 
+fn page(result: &Result<String, String>) -> String {
+    let (class, mark, title, text) = match result {
+        Ok(name) => ("ok", "✓", "Sesión iniciada", format!("Hola, {name}. Volvé a Simply Client para jugar.")),
+        Err(e) => ("bad", "✕", "No se pudo iniciar sesión", e.replace('&', "&amp;").replace('<', "&lt;")),
+    };
+    let logo = base64::engine::general_purpose::STANDARD.encode(include_bytes!("../../ui/logo.png"));
+    let html = include_str!("login.html").replace("{{LOGO}}", &logo).replace("{{CLASS}}", class)
+        .replace("{{MARK}}", mark).replace("{{TITLE}}", title).replace("{{TEXT}}", &text);
+    format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}", html.len())
+}
+
 fn browser_login(app: &tauri::AppHandle) -> Result<String, String> {
     let server = TcpListener::bind("127.0.0.1:0").map_err(s)?;
     server.set_nonblocking(true).map_err(s)?;
@@ -106,11 +117,14 @@ fn browser_login(app: &tauri::AppHandle) -> Result<String, String> {
         let Ok(u) = reqwest::Url::parse(&format!("http://localhost{path}")) else { continue };
         let get = |k: &str| u.query_pairs().find(|(a, _)| a == k).map(|(_, v)| v.into_owned());
         if get("state").as_deref() != Some(state.as_str()) { continue; }
-        let _ = stream.write_all("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nListo. Volvé a Simply Client.".as_bytes());
-        let code = get("code").ok_or("Inicio de sesión cancelado")?;
-        let x = minecraft(token_request(&[("client_id", AZURE_ID), ("grant_type", "authorization_code"), ("code", &code), ("redirect_uri", &redirect), ("code_verifier", &verifier)])?)?;
-        store(app, &x)?;
-        return Ok(x.name);
+        let result = match get("code") {
+            Some(code) => token_request(&[("client_id", AZURE_ID), ("grant_type", "authorization_code"), ("code", &code), ("redirect_uri", &redirect), ("code_verifier", &verifier)])
+                .and_then(minecraft)
+                .and_then(|x| -> Result<String, String> { store(app, &x)?; Ok(x.name) }),
+            None => Err("Inicio de sesión cancelado".into()),
+        };
+        let _ = stream.write_all(page(&result).as_bytes());
+        return result;
     }
     Err("Se agotó el tiempo para iniciar sesión".into())
 }

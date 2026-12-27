@@ -1,8 +1,9 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><title>Simply Client</title><link rel="stylesheet" href="style.css"></head><body>
 <img id="bg" alt=""><div id="shade"></div>
 <header data-tauri-drag-region>
+  <img id="logo" src="logo.png" alt="">
   <button class="ico" id="grid" title="Todas las instancias"><svg viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button>
-  <div id="tabs"></div><button class="ico" id="add" title="Nueva instancia">+</button>
+  <div id="tabwrap" data-tauri-drag-region><div id="tabs" data-tauri-drag-region></div><span id="ind"></span></div><button class="ico" id="add" title="Nueva instancia">+</button>
   <b id="title" data-tauri-drag-region></b>
   <button id="upd" class="primary" hidden></button><button id="wear" class="flat">Armario</button><button id="acc" class="flat"></button>
   <button class="ico" id="gear" title="Ajustes"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.6 1.7"/></svg></button>
@@ -19,15 +20,15 @@
   <div class="row"><button data-close>Cancelar</button><button class="primary" id="ok">Crear</button></div></dialog>
 <dialog id="all"><h2>Tus instancias</h2><input id="search" placeholder="Buscar"><div id="cards"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
 <dialog id="opts"><h2>Configuración</h2><div class="side"><nav><button class="on" data-tab="game">Juego</button><button data-tab="look">Apariencia</button><button data-tab="discord">Discord</button><button data-tab="app">Cuenta y app</button></nav><div>
-  <div data-page="game"><label>Memoria<select id="ram" data-cfg="ram"><option value="2048">2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="6144">6 GB</option><option value="8192">8 GB</option><option value="12288">12 GB</option></select></label>
+  <div data-page="game"><label>Memoria para Minecraft: <b id="ramv"></b><input type="range" id="ram" data-cfg="ram" min="2048" max="12288" step="1024"></label>
     <div class="line"><label>Ancho<input type="number" data-cfg="width"></label><label>Alto<input type="number" data-cfg="height"></label></div>
     <label>Argumentos de Java extra<input data-cfg="jvm"></label><label class="check"><input type="checkbox" data-cfg="minimize">Minimizar al jugar</label></div>
-  <div data-page="look" hidden><label>Color principal<input type="color" data-cfg="accent"></label><label>Oscurecer el fondo<input type="range" min="0" max="90" data-cfg="dim"></label><label class="check"><input type="checkbox" data-cfg="anim">Animaciones</label></div>
+  <div data-page="look" hidden><div class="sw"><button style="background:#0026ff" data-color="#0026ff" title="Azul"></button><button style="background:#6d3cf5" data-color="#6d3cf5" title="Violeta"></button><button style="background:#0f8a5f" data-color="#0f8a5f" title="Verde"></button><button style="background:#c92a3e" data-color="#c92a3e" title="Rojo"></button><button style="background:#c2620c" data-color="#c2620c" title="Naranja"></button></div><label>Color personalizado<input type="color" data-cfg="accent"></label><label>Oscurecer el fondo<input type="range" min="0" max="90" data-cfg="dim"></label><label class="check"><input type="checkbox" data-cfg="anim">Animaciones</label><button id="reset">Restablecer configuración</button></div>
   <div data-page="discord" hidden><label class="check"><input type="checkbox" data-cfg="rpc">Mostrar mi actividad en Discord</label><p id="rpcstate"></p></div>
   <div data-page="app" hidden><p id="who"></p><button id="out">Cerrar sesión</button><p id="ver"></p><button id="check">Buscar actualizaciones</button></div>
   </div></div><div class="row"><button class="primary" data-close>Listo</button></div></dialog>
 <dialog id="mods"><h2>Mods</h2><p>Tocá un mod para activarlo o desactivarlo.</p><div id="modlist"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
-<dialog id="wardrobe"><h2>Armario</h2><div class="cols"><div id="stage"><div id="model"></div></div><div>
+<dialog id="wardrobe"><h2>Armario</h2><div class="cols"><div><div id="stage" title="Arrastrá para girar, usá la rueda para acercar"><div id="model"></div></div><label class="check">Girar solo<input type="checkbox" id="spin"></label></div><div>
   <div id="skins"></div>
   <div class="line"><label>Modelo<select id="variant"><option value="classic">Clásico</option><option value="slim">Delgado</option></select></label><label>Capa<select id="capes"></select></label></div>
   <label class="check"><input type="checkbox" id="walk" checked>Animar al caminar</label>

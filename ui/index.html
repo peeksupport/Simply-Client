@@ -1,12 +1,24 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><title>Simply Client</title><link rel="stylesheet" href="style.css"></head><body>
-<nav><img src="logo.png" alt="Simply Client"><div id="list"></div><button id="add" title="Crear instancia">+</button></nav>
-<main>
-<header><button id="upd" hidden></button><button id="acc">Iniciar sesión</button></header>
-<section id="hero"><h1 id="name">Creá tu primera instancia</h1><p id="meta">Tocá el botón + para elegir versión y loader.</p><button id="play" disabled>Jugar</button><button id="del" hidden>Eliminar</button></section>
-<dialog id="dlg"><h2>Nueva instancia</h2>
-<label>Nombre<input id="n" maxlength="32"></label>
-<label>Versión de Minecraft<input id="v" value="1.21.1"></label>
-<label>Loader<select id="l"><option>Fabric</option><option>Vanilla</option><option>Quilt</option></select></label>
-<div><button id="cancel">Cancelar</button><button id="ok">Crear</button></div></dialog>
+<img id="bg" alt=""><div id="shade"></div>
+<header data-tauri-drag-region>
+  <button class="ico" id="grid" title="Todas las instancias"><svg viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button>
+  <div id="tabs"></div><button class="ico" id="add" title="Nueva instancia">+</button>
+  <b id="title" data-tauri-drag-region></b>
+  <button id="upd" hidden></button><button id="acc" class="flat"></button>
+  <button class="ico" id="gear" title="Ajustes"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.6 1.7"/></svg></button>
+  <button class="ico win" data-win="minimize" title="Minimizar">─</button><button class="ico win" data-win="toggleMaximize" title="Maximizar">□</button><button class="ico win" data-win="close" title="Cerrar">✕</button>
+</header>
+<footer><div><h1 id="name"></h1><p id="meta"></p></div>
+  <div class="actions"><button id="play">Jugar</button><button id="stop" hidden>■ Detener</button><button class="ico big" id="more" title="Más opciones">⋮</button>
+  <div id="menu" hidden><button id="folder">Abrir carpeta</button><button id="del">Eliminar</button></div></div></footer>
 <p id="err" role="alert"></p>
-</main><script src="app.js"></script></body></html>
+<dialog id="dlg"><h2>Nueva instancia</h2>
+  <label>Nombre<input id="n" maxlength="32"></label><label>Versión de Minecraft<input id="v" value="1.21.1"></label>
+  <label>Loader<select id="l"><option>Fabric</option><option>Vanilla</option><option>Quilt</option></select></label>
+  <div class="row"><button data-close>Cancelar</button><button class="primary" id="ok">Crear</button></div></dialog>
+<dialog id="all"><h2>Tus instancias</h2><div id="cards"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
+<dialog id="opts"><h2>Ajustes</h2>
+  <label>Memoria para Minecraft<select id="ram"><option value="2048">2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="6144">6 GB</option><option value="8192">8 GB</option></select></label>
+  <label class="check"><input type="checkbox" id="anim"> Animaciones</label>
+  <div class="row"><button id="out">Cerrar sesión</button><button class="primary" data-close>Listo</button></div></dialog>
+<script src="app.js"></script></body></html>

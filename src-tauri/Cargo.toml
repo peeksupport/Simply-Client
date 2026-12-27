@@ -14,6 +14,8 @@ sha2 = "0.10"
 base64 = "0.22"
 rand = "0.8"
 open = "5"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+imagesize = "0.13"
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
 
 [build-dependencies]

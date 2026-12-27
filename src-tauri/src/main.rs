@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod art;
 mod auth;
 mod game;
 
@@ -111,7 +112,7 @@ fn presence() {
 fn main() {
     presence();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update_available, open_release, auth::login, auth::account, auth::logout, game::play])
+        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update_available, open_release, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar Simply Client");
 }

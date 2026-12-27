@@ -1,29 +1,61 @@
 const { invoke } = window.__TAURI__.core;
+const win = window.__TAURI__.window.getCurrentWindow();
 const $ = id => document.getElementById(id);
-let items = [], sel = 0, busy = false, user = null;
+let items = [], sel = 0, busy = false, status = '', user = null;
 const fail = e => { $('err').textContent = String(e); };
+const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+function button(text, on, click) {
+  const b = document.createElement('button');
+  b.textContent = text; b.className = on ? 'on' : ''; b.onclick = click;
+  return b;
+}
+function pick(i) { sel = i; $('err').textContent = ''; draw(); }
+
+let shown = '';
+async function background(version) {
+  if (version === shown) return;
+  shown = version;
+  $('bg').classList.remove('show');
+  try {
+    const url = await invoke('art', { version });
+    if (shown !== version) return;
+    $('bg').src = url;
+    await $('bg').decode();
+    $('bg').classList.add('show');
+  } catch (e) { shown = ''; console.warn(e); }
+}
 
 function draw() {
-  $('list').replaceChildren(...items.map((it, i) => {
-    const b = document.createElement('button');
-    b.textContent = it.name.slice(0, 2);
-    b.title = it.name;
-    b.className = i === sel ? 'on' : '';
-    b.onclick = () => { sel = i; draw(); };
+  $('tabs').replaceChildren(...items.map((it, i) => {
+    const b = button(it.name.slice(0, 2), i === sel, () => pick(i));
+    b.classList.add('ico'); b.title = it.name;
     return b;
   }));
+  $('cards').replaceChildren(...items.map((it, i) => button(`${it.name} (${it.loader})`, false, () => { $('all').close(); pick(i); })));
   const it = items[sel];
+  $('title').textContent = it ? it.name : 'Simply Client';
   $('name').textContent = it ? it.name : 'Creá tu primera instancia';
-  $('meta').textContent = it ? `Minecraft ${it.version} con ${it.loader}` : 'Tocá el botón + para elegir versión y loader.';
-  $('del').hidden = !it;
+  $('meta').textContent = it ? `Minecraft ${it.version} con ${it.loader}` : 'Tocá + para empezar.';
+  $('play').textContent = busy ? status : 'Jugar';
   $('play').disabled = !it || busy;
+  $('play').classList.toggle('ready', !!it && !busy);
+  $('stop').hidden = status !== 'En ejecución';
+  $('more').hidden = !it;
+  $('del').disabled = busy;
+  background(it ? it.version : '1.21.1');
 }
 async function save(next) {
-  try { await invoke('save_instances', { items: next }); items = next; $('err').textContent = ''; draw(); }
+  try { await invoke('save_instances', { items: next }); items = next; draw(); }
   catch (e) { fail(e); }
 }
+
+document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => win[b.dataset.win]().catch(fail));
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $('add').onclick = () => $('dlg').showModal();
-$('cancel').onclick = () => $('dlg').close();
+$('grid').onclick = () => $('all').showModal();
+$('gear').onclick = () => $('opts').showModal();
 $('ok').onclick = () => {
   const version = $('v').value.trim();
   if (!version) return;
@@ -32,35 +64,47 @@ $('ok').onclick = () => {
   sel = items.length;
   save([...items, { id: Date.now().toString(36), name, version, loader: $('l').value }]);
 };
-$('del').onclick = () => {
-  if ($('del').textContent !== '¿Seguro?') { $('del').textContent = '¿Seguro?'; setTimeout(() => $('del').textContent = 'Eliminar', 3000); return; }
+
+$('more').onclick = e => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; $('del').textContent = 'Eliminar'; };
+document.onclick = () => { $('menu').hidden = true; };
+$('folder').onclick = () => invoke('open_folder', { id: items[sel].id }).catch(fail);
+$('del').onclick = e => {
+  if ($('del').textContent !== '¿Seguro?') { e.stopPropagation(); $('del').textContent = '¿Seguro?'; return; }
   const next = items.filter((_, i) => i !== sel);
-  sel = 0; $('del').textContent = 'Eliminar'; save(next);
+  sel = 0; save(next);
 };
+
+$('ram').value = read('ram', '3072');
+$('ram').onchange = () => write('ram', $('ram').value);
+$('anim').checked = read('anim', '1') === '1';
+const motion = () => document.body.classList.toggle('still', !$('anim').checked);
+$('anim').onchange = () => { write('anim', $('anim').checked ? '1' : '0'); motion(); };
+motion();
+
+const showUser = name => { user = name; $('acc').textContent = name || 'Iniciar sesión'; $('out').hidden = !name; };
+invoke('account').then(showUser);
+$('acc').onclick = async () => {
+  if (user) return $('opts').showModal();
+  $('acc').disabled = true; $('err').textContent = '';
+  try { showUser(await invoke('login')); } catch (e) { fail(e); }
+  $('acc').disabled = false;
+};
+$('out').onclick = () => invoke('logout').then(() => showUser(null)).catch(fail);
+
+window.__TAURI__.event.listen('progress', e => { status = e.payload; draw(); });
+$('play').onclick = async () => {
+  busy = true; status = 'Preparando…'; $('err').textContent = ''; draw();
+  try { await invoke('play', { instance: items[sel], ram: Number($('ram').value) }); } catch (e) { fail(e); }
+  busy = false; status = ''; draw();
+};
+$('stop').onclick = () => invoke('stop');
+invoke('update_available').then(v => {
+  if (!v) return;
+  $('upd').textContent = `Descargar ${v}`;
+  $('upd').hidden = false;
+  $('upd').onclick = () => invoke('open_release').catch(fail);
+});
 invoke('load_instances').then(r => {
   items = r.map((it, i) => ({ ...it, id: it.id || Date.now().toString(36) + i }));
   if (r.some(it => !it.id)) save(items); else draw();
 }).catch(fail);
-
-const showUser = name => { user = name; $('acc').textContent = name ? `${name} (salir)` : 'Iniciar sesión'; };
-invoke('account').then(showUser);
-$('acc').onclick = async () => {
-  $('acc').disabled = true; $('err').textContent = '';
-  try {
-    if (user) { await invoke('logout'); showUser(null); }
-    else showUser(await invoke('login'));
-  } catch (e) { fail(e); }
-  $('acc').disabled = false;
-};
-window.__TAURI__.event.listen('progress', e => { $('play').textContent = e.payload; });
-$('play').onclick = async () => {
-  busy = true; $('err').textContent = ''; draw();
-  try { await invoke('play', { instance: items[sel] }); } catch (e) { fail(e); }
-  busy = false; $('play').textContent = 'Jugar'; draw();
-};
-invoke('update_available').then(v => {
-  if (!v) return;
-  $('upd').textContent = `Descargar la versión ${v}`;
-  $('upd').hidden = false;
-  $('upd').onclick = () => invoke('open_release').catch(fail);
-});

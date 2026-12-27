@@ -1,7 +1,7 @@
 use crate::{auth, client, data, s, Instance};
 use serde_json::Value;
 use sha1::{Digest, Sha1};
-use std::{fs, path::{Component, Path, PathBuf}, process::Command, sync::Mutex, thread};
+use std::{fs, path::{Component, Path, PathBuf}, process::Command, sync::{atomic::{AtomicBool, Ordering}, Mutex}, thread, time::Duration};
 use tauri::{Emitter, Manager};
 
 struct File { url: String, path: PathBuf, sha1: Option<String>, size: Option<u64> }
@@ -88,7 +88,9 @@ fn performance_mods(mc: &str, dir: &Path) -> Result<(), String> {
     fs::create_dir_all(dir).map_err(s)
 }
 
-fn run(app: &tauri::AppHandle, inst: Instance) -> Result<(), String> {
+static STOP: AtomicBool = AtomicBool::new(false);
+
+fn run(app: &tauri::AppHandle, inst: Instance, ram: u32) -> Result<(), String> {
     let step = |t: &str| { let _ = app.emit("progress", t); };
     if inst.id.is_empty() || !inst.id.chars().all(|c| c.is_ascii_alphanumeric()) { return Err("Instancia no válida".into()); }
     let root = data(app)?;
@@ -189,23 +191,45 @@ fn run(app: &tauri::AppHandle, inst: Instance) -> Result<(), String> {
         ] { x = x.replace(&format!("${{{k}}}"), &val); }
         x
     };
+    STOP.store(false, Ordering::SeqCst);
     let log = fs::File::create(game.join("game.log")).map_err(s)?;
     let mut child = Command::new(java.join("bin").join("javaw.exe"))
-        .args(["-Xms512M", "-Xmx3072M", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=40"])
+        .args(["-Xms512M", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=40"])
+        .arg(format!("-Xmx{}M", ram.clamp(1024, 16384)))
         .args(jvm.iter().map(&fill)).arg(&main).args(play.iter().map(&fill))
         .current_dir(&game).stdout(log.try_clone().map_err(s)?).stderr(log)
         .spawn().map_err(s)?;
 
-    step("Jugando");
+    step("En ejecución");
     let window = app.get_webview_window("main");
     if let Some(w) = &window { let _ = w.minimize(); }
-    let status = child.wait().map_err(s)?;
+    let (status, stopped) = loop {
+        if let Some(x) = child.try_wait().map_err(s)? { break (x, false); }
+        if STOP.load(Ordering::SeqCst) {
+            child.kill().map_err(s)?;
+            break (child.wait().map_err(s)?, true);
+        }
+        thread::sleep(Duration::from_millis(250));
+    };
     if let Some(w) = &window { let _ = w.unminimize(); }
-    if !status.success() { return Err(format!("Minecraft se cerró con un error. Mirá {}", game.join("game.log").display())); }
+    if !status.success() && !stopped { return Err(format!("Minecraft se cerró con un error. Mirá {}", game.join("game.log").display())); }
     Ok(())
 }
 
 #[tauri::command]
-pub async fn play(app: tauri::AppHandle, instance: Instance) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || run(&app, instance)).await.map_err(s)?
+pub async fn play(app: tauri::AppHandle, instance: Instance, ram: u32) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || run(&app, instance, ram)).await.map_err(s)?
+}
+
+#[tauri::command]
+pub fn stop() {
+    STOP.store(true, Ordering::SeqCst);
+}
+
+#[tauri::command]
+pub fn open_folder(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric()) { return Err("Instancia no válida".into()); }
+    let dir = data(&app)?.join("instances").join(id);
+    fs::create_dir_all(&dir).map_err(s)?;
+    open::that(dir).map_err(s)
 }

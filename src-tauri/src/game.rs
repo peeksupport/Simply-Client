@@ -88,9 +88,12 @@ fn performance_mods(mc: &str, dir: &Path) -> Result<(), String> {
     fs::create_dir_all(dir).map_err(s)
 }
 
+#[derive(serde::Deserialize)]
+pub struct Options { ram: u32, width: u32, height: u32, jvm: String, minimize: bool }
+
 static STOP: AtomicBool = AtomicBool::new(false);
 
-fn run(app: &tauri::AppHandle, inst: Instance, ram: u32) -> Result<(), String> {
+fn run(app: &tauri::AppHandle, inst: Instance, opt: Options) -> Result<u64, String> {
     let step = |t: &str| { let _ = app.emit("progress", t); };
     if inst.id.is_empty() || !inst.id.chars().all(|c| c.is_ascii_alphanumeric()) { return Err("Instancia no válida".into()); }
     let root = data(app)?;
@@ -195,14 +198,18 @@ fn run(app: &tauri::AppHandle, inst: Instance, ram: u32) -> Result<(), String> {
     let log = fs::File::create(game.join("game.log")).map_err(s)?;
     let mut child = Command::new(java.join("bin").join("javaw.exe"))
         .args(["-Xms512M", "-XX:+UseG1GC", "-XX:MaxGCPauseMillis=40"])
-        .arg(format!("-Xmx{}M", ram.clamp(1024, 16384)))
+        .arg(format!("-Xmx{}M", opt.ram.clamp(1024, 16384)))
+        .args(opt.jvm.split_whitespace())
         .args(jvm.iter().map(&fill)).arg(&main).args(play.iter().map(&fill))
+        .args(["--width".to_string(), opt.width.to_string(), "--height".to_string(), opt.height.to_string()])
         .current_dir(&game).stdout(log.try_clone().map_err(s)?).stderr(log)
         .spawn().map_err(s)?;
 
     step("En ejecución");
+    let started = std::time::Instant::now();
+    crate::rpc::playing(Some(format!("{} {}", inst.version, inst.loader)));
     let window = app.get_webview_window("main");
-    if let Some(w) = &window { let _ = w.minimize(); }
+    if let Some(w) = window.as_ref().filter(|_| opt.minimize) { let _ = w.minimize(); }
     let (status, stopped) = loop {
         if let Some(x) = child.try_wait().map_err(s)? { break (x, false); }
         if STOP.load(Ordering::SeqCst) {
@@ -213,12 +220,16 @@ fn run(app: &tauri::AppHandle, inst: Instance, ram: u32) -> Result<(), String> {
     };
     if let Some(w) = &window { let _ = w.unminimize(); }
     if !status.success() && !stopped { return Err(format!("Minecraft se cerró con un error. Mirá {}", game.join("game.log").display())); }
-    Ok(())
+    Ok(started.elapsed().as_secs())
 }
 
 #[tauri::command]
-pub async fn play(app: tauri::AppHandle, instance: Instance, ram: u32) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || run(&app, instance, ram)).await.map_err(s)?
+pub async fn play(app: tauri::AppHandle, instance: Instance, options: Options) -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let result = run(&app, instance, options);
+        crate::rpc::playing(None);
+        result
+    }).await.map_err(s)?
 }
 
 #[tauri::command]

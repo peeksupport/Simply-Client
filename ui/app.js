@@ -1,18 +1,22 @@
 const { invoke } = window.__TAURI__.core;
 const win = window.__TAURI__.window.getCurrentWindow();
 const $ = id => document.getElementById(id);
-let items = [], sel = 0, busy = false, status = '', user = null;
+let items = [], sel = 0, busy = false, status = '', user = null, editing = null, dragged = null;
 const fail = e => { $('err').textContent = String(e); };
-const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
-const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+const defaults = { ram: '3072', width: '1280', height: '720', jvm: '', minimize: true, anim: true, rpc: true, accent: '#0026ff', dim: '50' };
+let cfg = { ...defaults };
+try { cfg = { ...defaults, ...JSON.parse(localStorage.getItem('cfg') || '{}') }; } catch {}
 
 function button(text, on, click) {
   const b = document.createElement('button');
   b.textContent = text; b.className = on ? 'on' : ''; b.onclick = click;
   return b;
 }
-function pick(i) { sel = i; $('err').textContent = ''; draw(); }
-
+function pick(i) {
+  sel = i; $('err').textContent = ''; draw();
+  $('info').classList.remove('enter'); void $('info').offsetWidth; $('info').classList.add('enter');
+}
 let shown = '';
 async function background(version) {
   if (version === shown) return;
@@ -21,26 +25,44 @@ async function background(version) {
   try {
     const url = await invoke('art', { version });
     if (shown !== version) return;
-    $('bg').src = url;
-    await $('bg').decode();
-    $('bg').classList.add('show');
+    $('bg').src = url; await $('bg').decode(); $('bg').classList.add('show');
   } catch (e) { shown = ''; console.warn(e); }
 }
+const time = sec => sec < 3600 ? `${Math.round(sec / 60)} min` : `${(sec / 3600).toFixed(1)} h`;
 
-function draw() {
-  $('tabs').replaceChildren(...items.map((it, i) => {
-    const b = button(it.name.slice(0, 2), i === sel, () => pick(i));
-    b.classList.add('ico'); b.title = it.name;
+function cards() {
+  const q = $('search').value.toLowerCase();
+  $('cards').replaceChildren(...items.map((it, i) => ({ it, i })).filter(x => x.it.name.toLowerCase().includes(q)).map(({ it, i }) => {
+    const b = button('', i === sel, () => { $('all').close(); pick(i); });
+    const n = document.createElement('b'), m = document.createElement('small');
+    n.textContent = it.name; m.textContent = `${it.version} ${it.loader}, ${time(it.played || 0)} jugados`;
+    b.append(n, m); b.dataset.loader = it.loader;
     return b;
   }));
-  $('cards').replaceChildren(...items.map((it, i) => button(`${it.name} (${it.loader})`, false, () => { $('all').close(); pick(i); })));
+}
+function draw() {
+  $('tabs').replaceChildren(...items.map((it, i) => {
+    const b = button(it.name, i === sel, () => pick(i));
+    b.title = `${it.name} (clic derecho para editar)`; b.dataset.loader = it.loader; b.draggable = true;
+    b.oncontextmenu = e => { e.preventDefault(); pick(i); edit(it); };
+    b.ondragstart = () => { dragged = i; };
+    b.ondragover = e => e.preventDefault();
+    b.ondrop = () => {
+      const current = items[sel], next = [...items];
+      next.splice(i, 0, ...next.splice(dragged, 1));
+      sel = next.indexOf(current); save(next);
+    };
+    return b;
+  }));
+  $('tabs').children[sel]?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  cards();
   const it = items[sel];
-  $('title').textContent = it ? it.name : 'Simply Client';
   $('name').textContent = it ? it.name : 'Creá tu primera instancia';
-  $('meta').textContent = it ? `Minecraft ${it.version} con ${it.loader}` : 'Tocá + para empezar.';
+  $('meta').textContent = !it ? 'Tocá + para empezar.' : `Minecraft ${it.version} con ${it.loader}` + (it.played ? `, ${time(it.played)} jugados` : '') + (it.last ? `, última vez ${new Date(it.last).toLocaleDateString()}` : '');
   $('play').textContent = busy ? status : 'Jugar';
   $('play').disabled = !it || busy;
   $('play').classList.toggle('ready', !!it && !busy);
+  $('play').classList.toggle('loading', busy && status !== 'En ejecución');
   $('stop').hidden = status !== 'En ejecución';
   $('more').hidden = !it;
   $('del').disabled = busy;
@@ -51,22 +73,57 @@ async function save(next) {
   catch (e) { fail(e); }
 }
 
-document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => win[b.dataset.win]().catch(fail));
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
-$('add').onclick = () => $('dlg').showModal();
-$('grid').onclick = () => $('all').showModal();
-$('gear').onclick = () => $('opts').showModal();
+function edit(it) {
+  editing = it;
+  $('dtitle').textContent = it ? 'Editar instancia' : 'Nueva instancia';
+  $('n').value = it?.name ?? ''; $('v').value = it?.version ?? '1.21.1';
+  $('l').value = it?.loader ?? 'Fabric'; $('iram').value = String(it?.ram ?? 0);
+  $('ok').textContent = it ? 'Guardar' : 'Crear';
+  $('dlg').showModal();
+}
 $('ok').onclick = () => {
   const version = $('v').value.trim();
   if (!version) return;
-  const name = $('n').value.trim() || version;
+  const data = { name: $('n').value.trim() || version, version, loader: $('l').value, ram: Number($('iram').value) };
   $('dlg').close();
+  if (editing) return save(items.map(x => x.id === editing.id ? { ...x, ...data } : x));
   sel = items.length;
-  save([...items, { id: Date.now().toString(36), name, version, loader: $('l').value }]);
+  save([...items, { id: newId(), ...data }]);
 };
+async function showMods() {
+  const id = items[sel].id;
+  try {
+    const list = await invoke('mods', { id });
+    $('modlist').replaceChildren(...list.map(name => {
+      const off = name.endsWith('.disabled');
+      return button(`${off ? '○' : '●'} ${name.replace('.disabled', '')}`, !off, () => invoke('mod_toggle', { id, name }).then(showMods).catch(fail));
+    }));
+    if (!list.length) $('modlist').textContent = 'Esta instancia no tiene mods todavía.';
+    if (!$('mods').open) $('mods').showModal();
+  } catch (e) { fail(e); }
+}
 
+document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => win[b.dataset.win]().catch(fail));
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('add').onclick = () => edit(null);
+$('grid').onclick = () => { $('search').value = ''; cards(); $('all').showModal(); };
+$('search').oninput = cards;
+$('gear').onclick = () => $('opts').showModal();
 $('more').onclick = e => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; $('del').textContent = 'Eliminar'; };
 document.onclick = () => { $('menu').hidden = true; };
+document.onkeydown = e => {
+  if (e.ctrlKey && e.key === 'Tab' && items.length) { e.preventDefault(); pick((sel + (e.shiftKey ? items.length - 1 : 1)) % items.length); }
+};
+$('editbtn').onclick = () => edit(items[sel]);
+$('modsbtn').onclick = showMods;
+$('dup').onclick = async () => {
+  const it = items[sel], id = newId();
+  try {
+    await invoke('duplicate', { from: it.id, to: id });
+    sel = items.length;
+    await save([...items, { ...it, id, name: `${it.name} (copia)`, played: 0, last: 0 }]);
+  } catch (e) { fail(e); }
+};
 $('folder').onclick = () => invoke('open_folder', { id: items[sel].id }).catch(fail);
 $('del').onclick = e => {
   if ($('del').textContent !== '¿Seguro?') { e.stopPropagation(); $('del').textContent = '¿Seguro?'; return; }
@@ -74,14 +131,24 @@ $('del').onclick = e => {
   sel = 0; save(next);
 };
 
-$('ram').value = read('ram', '3072');
-$('ram').onchange = () => write('ram', $('ram').value);
-$('anim').checked = read('anim', '1') === '1';
-const motion = () => document.body.classList.toggle('still', !$('anim').checked);
-$('anim').onchange = () => { write('anim', $('anim').checked ? '1' : '0'); motion(); };
-motion();
+function apply() {
+  document.body.classList.toggle('still', !cfg.anim);
+  document.documentElement.style.setProperty('--blue', cfg.accent);
+  document.documentElement.style.setProperty('--dim-bg', cfg.dim / 100);
+  invoke('rpc', { enabled: cfg.rpc }).then(s => { $('rpcstate').textContent = s; });
+}
+document.querySelectorAll('[data-cfg]').forEach(el => {
+  const key = el.dataset.cfg, prop = el.type === 'checkbox' ? 'checked' : 'value';
+  el[prop] = cfg[key];
+  el.oninput = () => { cfg[key] = el[prop]; try { localStorage.setItem('cfg', JSON.stringify(cfg)); } catch {} apply(); };
+});
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-page]').forEach(p => p.hidden = p.dataset.page !== b.dataset.tab);
+});
+apply(); setInterval(() => $('opts').open && apply(), 3000);
 
-const showUser = name => { user = name; $('acc').textContent = name || 'Iniciar sesión'; $('out').hidden = !name; };
+const showUser = name => { user = name; $('acc').textContent = name || 'Iniciar sesión'; $('who').textContent = name || 'No iniciaste sesión'; $('out').hidden = !name; };
 invoke('account').then(showUser);
 $('acc').onclick = async () => {
   if (user) return $('opts').showModal();
@@ -93,18 +160,24 @@ $('out').onclick = () => invoke('logout').then(() => showUser(null)).catch(fail)
 
 window.__TAURI__.event.listen('progress', e => { status = e.payload; draw(); });
 $('play').onclick = async () => {
+  const it = items[sel];
   busy = true; status = 'Preparando…'; $('err').textContent = ''; draw();
-  try { await invoke('play', { instance: items[sel], ram: Number($('ram').value) }); } catch (e) { fail(e); }
+  const options = { ram: it.ram || Number(cfg.ram), width: Number(cfg.width) || 1280, height: Number(cfg.height) || 720, jvm: cfg.jvm, minimize: cfg.minimize };
+  try {
+    const seconds = await invoke('play', { instance: it, options });
+    await save(items.map(x => x.id === it.id ? { ...x, played: (x.played || 0) + seconds, last: Date.now() } : x));
+  } catch (e) { fail(e); }
   busy = false; status = ''; draw();
 };
 $('stop').onclick = () => invoke('stop');
+
 async function check(manual) {
   try {
     const v = await invoke('update_available');
     $('upd').hidden = !v;
     if (v) $('upd').textContent = `Actualizar a ${v}`;
     if (manual) $('check').textContent = v ? `Hay una versión nueva: ${v}` : 'Tenés la última versión';
-  } catch (e) { if (manual) $('check').textContent = 'No se pudo consultar GitHub'; }
+  } catch { if (manual) $('check').textContent = 'No se pudo consultar GitHub'; }
 }
 $('upd').onclick = async () => {
   if (busy) return fail('Cerrá Minecraft antes de actualizar');
@@ -115,7 +188,8 @@ $('upd').onclick = async () => {
 $('check').onclick = () => check(true);
 window.__TAURI__.app.getVersion().then(v => { $('ver').textContent = `Versión ${v}`; });
 check(); setInterval(check, 3600000);
+invoke('versions').then(list => $('vlist').replaceChildren(...list.map(v => new Option(v)))).catch(console.warn);
 invoke('load_instances').then(r => {
-  items = r.map((it, i) => ({ ...it, id: it.id || Date.now().toString(36) + i }));
+  items = r.map(it => ({ ...it, id: it.id || newId() }));
   if (r.some(it => !it.id)) save(items); else draw();
 }).catch(fail);

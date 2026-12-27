@@ -3,18 +3,24 @@
 mod art;
 mod auth;
 mod game;
+mod library;
+mod rpc;
 mod skins;
 mod update;
 
-use discord_rich_presence::{activity::Activity, DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf, thread, time::Duration};
+use std::{fs, path::PathBuf, time::Duration};
 use tauri::Manager;
 
-const DISCORD_ID: &str = "1586808916732420261";
 
 #[derive(Serialize, Deserialize)]
 pub struct Instance {
+    #[serde(default)]
+    ram: u32,
+    #[serde(default)]
+    played: u64,
+    #[serde(default)]
+    last: u64,
     #[serde(default)]
     id: String,
     name: String,
@@ -76,30 +82,10 @@ fn save_instances(app: tauri::AppHandle, items: Vec<Instance>) -> Result<(), Str
     fs::rename(tmp, path).map_err(|e| e.to_string())
 }
 
-fn presence() {
-    thread::spawn(|| {
-        let Ok(mut client) = DiscordIpcClient::new(DISCORD_ID) else { return };
-        let mut connected = false;
-        loop {
-            if !connected {
-                connected = client.connect().is_ok();
-            }
-            if connected {
-                let activity = Activity::new().details("En el launcher");
-                if client.set_activity(activity).is_err() {
-                    let _ = client.close();
-                    connected = false;
-                }
-            }
-            thread::sleep(Duration::from_secs(30));
-        }
-    });
-}
-
 fn main() {
-    presence();
+    rpc::start();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art])
+        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art, rpc::rpc, library::duplicate, library::mods, library::mod_toggle, library::versions, skins::skin_rename])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar Simply Client");
 }

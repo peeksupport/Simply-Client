@@ -40,3 +40,24 @@ dialog{box-shadow:0 24px 80px #000b}footer h1{text-shadow:0 2px 18px #000a}
 #stage{position:relative}canvas{position:absolute;image-rendering:pixelated;backface-visibility:hidden}
 #skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:120px;overflow:auto;align-content:start;margin-bottom:12px}
 .line{display:flex;gap:8px;align-items:end;margin-bottom:10px}.line>*{flex:1;margin:0}
+#shade{background:linear-gradient(transparent 35%,rgb(7 8 12/var(--dim-bg,.5)) 70%,#07080cf2)}
+#tabs{flex:1;max-width:none;overflow-x:auto;scrollbar-width:none;padding:2px}#title{display:none}
+#tabs button{flex:none;max-width:140px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:7px 14px;border-color:transparent;background:none}
+#tabs button.on{background:var(--btn);box-shadow:inset 0 -2px var(--blue);animation:up .25s}
+[data-loader]{--tone:#6fcf6f}[data-loader=Fabric]{--tone:#d8c49a}[data-loader=Quilt]{--tone:#b98cff}
+#tabs button::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tone);margin-right:7px}
+#cards button{border-left:3px solid var(--tone)}#cards button.on{background:#232838}#cards small{display:block;color:var(--dim);margin-top:4px}
+#cards button:hover,#skins button:hover{transform:translateY(-2px)}
+dialog{opacity:0;transform:translateY(14px) scale(.97);transition:opacity .22s,transform .22s,display .22s allow-discrete,overlay .22s allow-discrete}
+dialog[open]{opacity:1;transform:none;animation:none}@starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.97)}}
+.enter{animation:up .35s ease}
+.loading{background-image:linear-gradient(100deg,transparent 30%,#ffffff22 50%,transparent 70%);background-size:200% 100%;animation:shine 1.2s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+#opts{width:640px}.side{display:grid;grid-template-columns:150px 1fr;gap:20px;min-height:300px}
+.side nav{display:grid;gap:4px;align-content:start}.side nav button{text-align:left;border-color:transparent;background:none}
+.side nav button.on{background:var(--btn);box-shadow:inset 3px 0 var(--blue)}[data-page]{animation:up .25s}
+#modlist{display:grid;gap:6px;max-height:50vh;overflow:auto}#modlist button{text-align:left;overflow-wrap:anywhere}
+input[type=color]{height:42px}
+#skins{height:150px}#skins button{display:grid;justify-items:center;gap:4px;padding:8px}#skins canvas{position:static;width:32px;height:32px}
+.swing{animation:swing 1.2s ease-in-out infinite alternate}
+@keyframes swing{from{transform:translate3d(var(--x),var(--y),0) rotateX(var(--a)) translateY(var(--h)) scale3d(var(--s),1,var(--s))}to{transform:translate3d(var(--x),var(--y),0) rotateX(calc(var(--a)*-1)) translateY(var(--h)) scale3d(var(--s),1,var(--s))}}

@@ -50,7 +50,7 @@ pub async fn wardrobe(app: tauri::AppHandle) -> Result<Value, String> {
                     let variant = if k["variant"] == "SLIM" { "slim" } else { "classic" };
                     out["current"] = json!({"name": "Mi skin actual", "variant": variant, "data": texture(k["url"].as_str().unwrap_or(""))?});
                 }
-                out["capes"] = p["capes"].as_array().into_iter().flatten().map(|c| json!({"id": c["id"], "name": c["alias"], "active": c["state"] == "ACTIVE"})).collect();
+                out["capes"] = p["capes"].as_array().into_iter().flatten().map(|c| json!({"id": c["id"], "name": c["alias"], "active": c["state"] == "ACTIVE", "data": texture(c["url"].as_str().unwrap_or("")).ok()})).collect();
             }
             Err(e) => out["error"] = e.into(),
         }
@@ -100,5 +100,15 @@ pub async fn cape(app: tauri::AppHandle, id: Option<String>) -> Result<(), Strin
         let req = match id { Some(id) => c.put(url).json(&json!({"capeId": id})), None => c.delete(url) };
         req.bearer_auth(auth::token(&app)?).send().and_then(|r| r.error_for_status()).map_err(s)?;
         Ok(())
+    }).await
+}
+
+#[tauri::command]
+pub async fn skin_rename(app: tauri::AppHandle, id: String, name: String) -> Result<(), String> {
+    bg(move || {
+        let path = item(&app, &id)?;
+        let mut v: Value = serde_json::from_str(&fs::read_to_string(&path).map_err(s)?).map_err(s)?;
+        v["name"] = name.into();
+        fs::write(path, v.to_string()).map_err(s)
     }).await
 }

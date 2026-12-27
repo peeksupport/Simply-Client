@@ -8,24 +8,30 @@
   <button class="ico" id="gear" title="Ajustes"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.6 1.7"/></svg></button>
   <button class="ico win" data-win="minimize" title="Minimizar">─</button><button class="ico win" data-win="toggleMaximize" title="Maximizar">□</button><button class="ico win" data-win="close" title="Cerrar">✕</button>
 </header>
-<footer><div><h1 id="name"></h1><p id="meta"></p></div>
+<footer><div id="info"><h1 id="name"></h1><p id="meta"></p></div>
   <div class="actions"><button id="play">Jugar</button><button id="stop" hidden>■ Detener</button><button class="ico big" id="more" title="Más opciones">⋮</button>
-  <div id="menu" hidden><button id="folder">Abrir carpeta</button><button id="del">Eliminar</button></div></div></footer>
+  <div id="menu" hidden><button id="editbtn">Editar</button><button id="modsbtn">Mods</button><button id="dup">Duplicar</button><button id="folder">Abrir carpeta</button><button id="del">Eliminar</button></div></div></footer>
 <p id="err" role="alert"></p>
-<dialog id="dlg"><h2>Nueva instancia</h2>
-  <label>Nombre<input id="n" maxlength="32"></label><label>Versión de Minecraft<input id="v" value="1.21.1"></label>
+<dialog id="dlg"><h2 id="dtitle">Nueva instancia</h2>
+  <label>Nombre<input id="n" maxlength="32"></label><label>Versión de Minecraft<input id="v" value="1.21.1" list="vlist"><datalist id="vlist"></datalist></label>
   <label>Loader<select id="l"><option>Fabric</option><option>Vanilla</option><option>Quilt</option></select></label>
+  <label>Memoria de esta instancia<select id="iram"><option value="0">La general</option><option value="2048">2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="6144">6 GB</option><option value="8192">8 GB</option><option value="12288">12 GB</option></select></label>
   <div class="row"><button data-close>Cancelar</button><button class="primary" id="ok">Crear</button></div></dialog>
-<dialog id="all"><h2>Tus instancias</h2><div id="cards"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
-<dialog id="opts"><h2>Ajustes</h2>
-  <label>Memoria para Minecraft<select id="ram"><option value="2048">2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="6144">6 GB</option><option value="8192">8 GB</option></select></label>
-  <label class="check"><input type="checkbox" id="anim"> Animaciones</label>
-  <p id="ver"></p><button id="check">Buscar actualizaciones</button>
-  <div class="row"><button id="out">Cerrar sesión</button><button class="primary" data-close>Listo</button></div></dialog>
+<dialog id="all"><h2>Tus instancias</h2><input id="search" placeholder="Buscar"><div id="cards"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
+<dialog id="opts"><h2>Configuración</h2><div class="side"><nav><button class="on" data-tab="game">Juego</button><button data-tab="look">Apariencia</button><button data-tab="discord">Discord</button><button data-tab="app">Cuenta y app</button></nav><div>
+  <div data-page="game"><label>Memoria<select id="ram" data-cfg="ram"><option value="2048">2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="6144">6 GB</option><option value="8192">8 GB</option><option value="12288">12 GB</option></select></label>
+    <div class="line"><label>Ancho<input type="number" data-cfg="width"></label><label>Alto<input type="number" data-cfg="height"></label></div>
+    <label>Argumentos de Java extra<input data-cfg="jvm"></label><label class="check"><input type="checkbox" data-cfg="minimize">Minimizar al jugar</label></div>
+  <div data-page="look" hidden><label>Color principal<input type="color" data-cfg="accent"></label><label>Oscurecer el fondo<input type="range" min="0" max="90" data-cfg="dim"></label><label class="check"><input type="checkbox" data-cfg="anim">Animaciones</label></div>
+  <div data-page="discord" hidden><label class="check"><input type="checkbox" data-cfg="rpc">Mostrar mi actividad en Discord</label><p id="rpcstate"></p></div>
+  <div data-page="app" hidden><p id="who"></p><button id="out">Cerrar sesión</button><p id="ver"></p><button id="check">Buscar actualizaciones</button></div>
+  </div></div><div class="row"><button class="primary" data-close>Listo</button></div></dialog>
+<dialog id="mods"><h2>Mods</h2><p>Tocá un mod para activarlo o desactivarlo.</p><div id="modlist"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
 <dialog id="wardrobe"><h2>Armario</h2><div class="cols"><div id="stage"><div id="model"></div></div><div>
   <div id="skins"></div>
   <div class="line"><label>Modelo<select id="variant"><option value="classic">Clásico</option><option value="slim">Delgado</option></select></label><label>Capa<select id="capes"></select></label></div>
+  <label class="check"><input type="checkbox" id="walk" checked>Animar al caminar</label>
   <div class="line"><input id="player" placeholder="Nombre de un jugador" maxlength="16"><button id="copy">Copiar skin</button></div>
   <label>Subir un PNG<input type="file" id="file" accept="image/png"></label></div></div>
-  <p id="werr" role="alert"></p><div class="row"><button id="forget">Quitar de la biblioteca</button><button data-close>Cerrar</button><button class="primary" id="apply">Usar esta skin</button></div></dialog>
+  <p id="werr" role="alert"></p><div class="row"><button id="rename">Renombrar</button><button id="forget">Quitar de la biblioteca</button><button data-close>Cerrar</button><button class="primary" id="apply">Usar esta skin</button></div></dialog>
 <script src="app.js"></script><script src="wardrobe.js"></script></body></html>

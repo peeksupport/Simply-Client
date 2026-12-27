@@ -1,4 +1,4 @@
-let selected = null, angle = -25;
+let selected = null, angle = -25, capes = [];
 const S = 8;
 const note = e => { $('werr').textContent = e ? String(e) : ''; };
 
@@ -14,10 +14,23 @@ async function preview(skin) {
   const parts = [[8,8,8,0,-12,[0,0],[32,0]], [8,12,4,0,-2,[16,16],[16,32]],
     [aw,12,4,-4-aw/2,-2,[40,16],[40,32]], [aw,12,4,4+aw/2,-2,old?[40,16]:[32,48],[48,48]],
     [4,12,4,-2,10,[0,16],[0,32]], [4,12,4,2,10,old?[0,16]:[16,48],[0,48]]];
+  const cape = capes.find(c => c.id === $('capes').value);
+  if (cape?.data) {
+    const cimg = new Image(); cimg.src = cape.data; await cimg.decode();
+    const c = document.createElement('canvas'); c.width = 10; c.height = 16;
+    c.getContext('2d').drawImage(cimg, 1, 1, 10, 16, 0, 0, 10, 16);
+    c.style.cssText = `width:${10*S}px;height:${16*S}px;left:${-5*S}px;top:${-8*S}px;transform:rotateY(180deg) translateZ(${3*S}px)`;
+    model.append(c);
+  }
   parts.forEach(([w,h,d,x,y,base,over], i) => [base, over].forEach((uv, layer) => {
     if (layer && old && i) return;
     const box = document.createElement('div');
     box.style.transform = `translate3d(${x*S}px,${y*S}px,0) scale3d(${layer?1.1:1},${layer?1.06:1},${layer?1.1:1})`;
+    if (i > 1 && $('walk').checked) {
+      box.className = 'swing';
+      const vars = { x: `${x*S}px`, y: `${(y-h/2)*S}px`, h: `${h/2*S}px`, a: `${(i === 2 || i === 5 ? 1 : -1)*25}deg`, s: layer ? 1.1 : 1 };
+      for (const [k, val] of Object.entries(vars)) box.style.setProperty('--' + k, val);
+    }
     const [u,v] = uv;
     [[u+d,v+d,w,h,'',d], [u+2*d+w,v+d,w,h,'rotateY(180deg)',d], [u,v+d,d,h,'rotateY(-90deg)',w],
      [u+d+w,v+d,d,h,'rotateY(90deg)',w], [u+d,v,w,d,'rotateX(90deg)',h], [u+d+w,v,w,d,'rotateX(-90deg)',h]]
@@ -41,7 +54,14 @@ async function load() {
   try {
     const w = await invoke('wardrobe');
     const list = [...(w.current ? [w.current] : []), ...w.library];
-    $('skins').replaceChildren(...list.map(k => button(k.name, false, () => preview(k))));
+    capes = w.capes;
+    $('skins').replaceChildren(...list.map(k => {
+      const b = button(k.name, false, () => preview(k)), face = document.createElement('canvas'), img = new Image();
+      face.width = face.height = 8;
+      img.onload = () => { const g = face.getContext('2d'); g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); };
+      img.src = k.data; b.prepend(face);
+      return b;
+    }));
     if (!list.length) $('skins').textContent = 'Agregá tu primera skin.';
     $('capes').replaceChildren(new Option('Sin capa', ''), ...w.capes.map(c => new Option(c.name, c.id, c.active, c.active)));
     preview(selected ?? list[0] ?? null);
@@ -68,4 +88,10 @@ $('apply').onclick = async () => {
 $('forget').onclick = async () => {
   if (selected?.id && await act('skin_delete', { id: selected.id })) { selected = null; load(); }
 };
-$('capes').onchange = () => act('cape', { id: $('capes').value || null });
+$('capes').onchange = async () => { await act('cape', { id: $('capes').value || null }); };
+$('walk').onchange = () => preview(selected);
+$('rename').onclick = async () => {
+  const name = $('player').value.trim();
+  if (!selected?.id || !name) return note('Elegí una skin guardada y escribí el nombre nuevo en el campo de texto');
+  if (await act('skin_rename', { id: selected.id, name })) selected = { ...selected, name };
+};

@@ -1,4 +1,4 @@
-{ "productName": "Simply Client", "version": "0.2.1", "identifier": "com.dailystudios.simplyclient",
+{ "productName": "Simply Client", "version": "0.4.0", "identifier": "com.dailystudios.simplyclient",
   "build": { "frontendDist": "../ui" },
   "app": { "withGlobalTauri": true, "security": { "csp": "default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost" },
     "windows": [{ "title": "Simply Client", "decorations": false, "width": 1100, "height": 680, "minWidth": 800, "minHeight": 520 }] },

@@ -3,6 +3,8 @@
 mod art;
 mod auth;
 mod game;
+mod skins;
+mod update;
 
 use discord_rich_presence::{activity::Activity, DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
@@ -31,6 +33,7 @@ pub fn client() -> Result<reqwest::blocking::Client, String> {
     }
     let c = reqwest::blocking::Client::builder()
         .user_agent("peeksupport/Simply-Client")
+        .https_only(true)
         .connect_timeout(Duration::from_secs(20))
         .timeout(Duration::from_secs(300))
         .build()
@@ -44,24 +47,8 @@ pub fn data(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-#[tauri::command]
-async fn update_available(app: tauri::AppHandle) -> Option<String> {
-    let current = app.package_info().version.to_string();
-    tauri::async_runtime::spawn_blocking(move || {
-        let url = "https://api.github.com/repos/peeksupport/Simply-Client/releases/latest";
-        let v: serde_json::Value = client().ok()?.get(url).send().ok()?.json().ok()?;
-        let tag = v["tag_name"].as_str()?.trim_start_matches('v').to_string();
-        let num = |x: &str| x.split('.').map(|p| p.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
-        (num(&tag) > num(&current)).then_some(tag)
-    })
-    .await
-    .ok()
-    .flatten()
-}
-
-#[tauri::command]
-fn open_release() -> Result<(), String> {
-    open::that("https://github.com/peeksupport/Simply-Client/releases/latest").map_err(s)
+pub async fn bg<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(s)?
 }
 
 fn file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -112,7 +99,7 @@ fn presence() {
 fn main() {
     presence();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update_available, open_release, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art])
+        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar Simply Client");
 }

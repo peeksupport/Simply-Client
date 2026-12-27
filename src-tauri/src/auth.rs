@@ -58,7 +58,17 @@ fn token_request(form: &[(&str, &str)]) -> Result<Value, String> {
     body(client()?.post(TOKEN_URL).form(form).send().map_err(s)?, "Microsoft")
 }
 
+static CACHE: std::sync::Mutex<Option<(Instant, String)>> = std::sync::Mutex::new(None);
+
+pub fn token(app: &tauri::AppHandle) -> Result<String, String> {
+    if let Some((at, t)) = CACHE.lock().map_err(s)?.as_ref() {
+        if at.elapsed() < Duration::from_secs(3600) { return Ok(t.clone()); }
+    }
+    Ok(session(app)?.token)
+}
+
 fn store(app: &tauri::AppHandle, x: &Session) -> Result<(), String> {
+    *CACHE.lock().map_err(s)? = Some((Instant::now(), x.token.clone()));
     let dir = data(app)?;
     fs::write(dir.join("auth.bin"), dpapi(x.refresh.as_bytes(), true)?).map_err(s)?;
     fs::write(dir.join("account.txt"), &x.name).map_err(s)
@@ -117,6 +127,7 @@ pub fn account(app: tauri::AppHandle) -> Option<String> {
 
 #[tauri::command]
 pub fn logout(app: tauri::AppHandle) -> Result<(), String> {
+    *CACHE.lock().map_err(s)? = None;
     let dir = data(&app)?;
     let _ = fs::remove_file(dir.join("account.txt"));
     fs::remove_file(dir.join("auth.bin")).map_err(s)

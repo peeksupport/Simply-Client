@@ -30,3 +30,13 @@ input:not([type=checkbox]),select{display:block;width:100%;margin-top:4px;paddin
 @keyframes up{from{opacity:0;transform:translateY(8px)}}
 .still *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+header,dialog,#menu{background:#101115e8;backdrop-filter:blur(14px)}
+dialog{box-shadow:0 24px 80px #000b}footer h1{text-shadow:0 2px 18px #000a}
+#play.ready{box-shadow:0 6px 24px #0026ff66}#play.ready:hover{transform:translateY(-2px)}
+#cards button{padding:22px 14px;text-align:left}
+#wardrobe{width:720px}.cols{display:grid;grid-template-columns:260px 1fr;gap:20px}
+#stage{height:330px;perspective:900px;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:12px;background:radial-gradient(#27304f,#0b0c12)}
+#model,#model div{position:absolute;transform-style:preserve-3d}#model{left:50%;top:50%}
+#stage{position:relative}canvas{position:absolute;image-rendering:pixelated;backface-visibility:hidden}
+#skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:120px;overflow:auto;align-content:start;margin-bottom:12px}
+.line{display:flex;gap:8px;align-items:end;margin-bottom:10px}.line>*{flex:1;margin:0}

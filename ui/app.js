@@ -98,12 +98,23 @@ $('play').onclick = async () => {
   busy = false; status = ''; draw();
 };
 $('stop').onclick = () => invoke('stop');
-invoke('update_available').then(v => {
-  if (!v) return;
-  $('upd').textContent = `Descargar ${v}`;
-  $('upd').hidden = false;
-  $('upd').onclick = () => invoke('open_release').catch(fail);
-});
+async function check(manual) {
+  try {
+    const v = await invoke('update_available');
+    $('upd').hidden = !v;
+    if (v) $('upd').textContent = `Actualizar a ${v}`;
+    if (manual) $('check').textContent = v ? `Hay una versión nueva: ${v}` : 'Tenés la última versión';
+  } catch (e) { if (manual) $('check').textContent = 'No se pudo consultar GitHub'; }
+}
+$('upd').onclick = async () => {
+  if (busy) return fail('Cerrá Minecraft antes de actualizar');
+  $('upd').disabled = true; $('upd').textContent = 'Descargando…';
+  try { await invoke('install_update'); }
+  catch (e) { fail(e); $('upd').disabled = false; $('upd').textContent = 'Reintentar actualización'; }
+};
+$('check').onclick = () => check(true);
+window.__TAURI__.app.getVersion().then(v => { $('ver').textContent = `Versión ${v}`; });
+check(); setInterval(check, 3600000);
 invoke('load_instances').then(r => {
   items = r.map((it, i) => ({ ...it, id: it.id || Date.now().toString(36) + i }));
   if (r.some(it => !it.id)) save(items); else draw();

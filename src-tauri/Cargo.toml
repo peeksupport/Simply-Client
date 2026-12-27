@@ -8,7 +8,7 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 discord-rich-presence = "=0.2.5"
-reqwest = { version = "0.12", features = ["blocking", "json"] }
+reqwest = { version = "0.12", features = ["blocking", "json", "multipart"] }
 sha1 = "0.10"
 sha2 = "0.10"
 base64 = "0.22"

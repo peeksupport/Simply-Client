@@ -89,6 +89,7 @@ $('apply').onclick = async () => {
   $('apply').textContent = 'Aplicando…';
   const ok = await act('skin_apply', { variant: $('variant').value, dataUrl: selected.data });
   $('apply').textContent = ok ? 'Skin aplicada' : 'Usar esta skin';
+  if (ok) { setHead(selected.data); notify('Skin cambiada'); }
 };
 $('forget').onclick = async () => {
   if (selected?.id && await act('skin_delete', { id: selected.id })) { selected = null; load(); }

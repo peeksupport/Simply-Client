@@ -85,7 +85,7 @@ fn save_instances(app: tauri::AppHandle, items: Vec<Instance>) -> Result<(), Str
 fn main() {
     rpc::start();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art, rpc::rpc, library::duplicate, library::mods, library::mod_toggle, library::versions, skins::skin_rename])
+        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art, rpc::rpc, library::duplicate, library::mods, library::mod_toggle, library::versions, skins::skin_rename, skins::current_skin])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar Simply Client");
 }

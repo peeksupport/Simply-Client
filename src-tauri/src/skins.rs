@@ -112,3 +112,14 @@ pub async fn skin_rename(app: tauri::AppHandle, id: String, name: String) -> Res
         fs::write(path, v.to_string()).map_err(s)
     }).await
 }
+
+#[tauri::command]
+pub async fn current_skin(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    bg(move || {
+        let p: Value = client()?.get(API).bearer_auth(auth::token(&app)?).send().and_then(|r| r.error_for_status()).map_err(s)?.json().map_err(s)?;
+        match p["skins"].as_array().and_then(|a| a.iter().find(|k| k["state"] == "ACTIVE")).and_then(|k| k["url"].as_str()) {
+            Some(url) => Ok(Some(texture(url)?)),
+            None => Ok(None),
+        }
+    }).await
+}

@@ -162,15 +162,21 @@ document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => set('ac
 $('reset').onclick = () => Object.entries(defaults).forEach(([k, v]) => set(k, v));
 apply(); setInterval(() => $('opts').open && apply(), 3000);
 
-const showUser = name => { user = name; $('acc').textContent = name || 'Iniciar sesión'; $('who').textContent = name || 'No iniciaste sesión'; $('out').hidden = !name; };
-invoke('account').then(showUser);
-$('acc').onclick = async () => {
-  if (user) return $('opts').showModal();
-  $('acc').disabled = true; $('err').textContent = '';
-  try { showUser(await invoke('login')); } catch (e) { fail(e); }
-  $('acc').disabled = false;
+const showUser = name => {
+  user = name;
+  $('who').textContent = $('popname').textContent = name || 'No iniciaste sesión';
+  $('acct').textContent = name ? 'Cerrar sesión' : 'Iniciar sesión';
+  $('out').hidden = !name;
 };
-$('out').onclick = () => invoke('logout').then(() => showUser(null)).catch(fail);
+const signOut = () => invoke('logout').then(() => { showUser(null); setHead(null); }).catch(fail);
+window.addEventListener('load', () => invoke('account').then(name => { showUser(name); refreshHead(); }));
+$('acct').onclick = async () => {
+  if (user) return signOut();
+  $('acct').disabled = true; $('err').textContent = '';
+  try { showUser(await invoke('login')); refreshHead(); notify(`Sesión iniciada como ${user}`); } catch (e) { fail(e); }
+  $('acct').disabled = false;
+};
+$('out').onclick = signOut;
 
 window.__TAURI__.event.listen('progress', e => {
   status = e.payload;
@@ -183,7 +189,7 @@ $('play').onclick = async () => {
   try {
     const seconds = await invoke('play', { instance: it, options });
     await save(items.map(x => x.id === it.id ? { ...x, played: (x.played || 0) + seconds, last: Date.now() } : x));
-  } catch (e) { fail(e); }
+  } catch (e) { fail(e); notify(String(e)); }
   busy = false; status = ''; draw();
 };
 $('stop').onclick = () => invoke('stop');
@@ -192,7 +198,7 @@ async function check(manual) {
   try {
     const v = await invoke('update_available');
     $('upd').hidden = !v;
-    if (v) $('upd').textContent = `Actualizar a ${v}`;
+    if (v) { $('upd').textContent = `Actualizar a ${v}`; notify(`Hay una versión nueva de Simply Client: ${v}`); }
     if (manual) $('check').textContent = v ? `Hay una versión nueva: ${v}` : 'Tenés la última versión';
   } catch { if (manual) $('check').textContent = 'No se pudo consultar GitHub'; }
 }

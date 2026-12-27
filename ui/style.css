@@ -56,3 +56,11 @@ input[type=checkbox]:checked{background:var(--blue)}input[type=checkbox]:checked
 @keyframes swing{from{transform:translate3d(var(--x),var(--y),0) rotateX(var(--a)) translateY(var(--h)) scale3d(var(--s),1,var(--s))}to{transform:translate3d(var(--x),var(--y),0) rotateX(calc(var(--a)*-1)) translateY(var(--h)) scale3d(var(--s),1,var(--s))}}
 @keyframes up{from{opacity:0;transform:translateY(12px)}}@keyframes shine{to{background-position:-200% 0}}
 .still *{animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#acc,#bell{border-color:transparent!important;background:none!important;position:relative}
+#acc:hover:enabled,#bell:hover:enabled{background:var(--btn)!important}
+#wear{width:36px;height:36px;padding:0;flex:none;overflow:hidden;display:grid;place-items:center;border-radius:11px}
+#wear:hover:enabled{transform:scale(1.08);border-color:var(--blue)}
+#head{position:static;width:100%;height:100%}#wear.empty{background:var(--btn) url(logo.png) center/80% no-repeat}
+#dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--panel)}
+.pop{position:fixed;top:66px;right:110px;z-index:5;width:250px;max-height:60vh;overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px #000b;animation:up .22s var(--e)}
+.pop button{width:100%;margin-top:6px}.pop p{margin:0 0 10px}.pop small{display:block;color:var(--dim)}

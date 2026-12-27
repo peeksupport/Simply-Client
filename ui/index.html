@@ -1,0 +1,12 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Simply Client</title><link rel="stylesheet" href="style.css"></head><body>
+<nav><img src="logo.png" alt="Simply Client"><div id="list"></div><button id="add" title="Crear instancia">+</button></nav>
+<main>
+<header><button id="upd" hidden></button><button id="acc">Iniciar sesión</button></header>
+<section id="hero"><h1 id="name">Creá tu primera instancia</h1><p id="meta">Tocá el botón + para elegir versión y loader.</p><button id="play" disabled>Jugar</button><button id="del" hidden>Eliminar</button></section>
+<dialog id="dlg"><h2>Nueva instancia</h2>
+<label>Nombre<input id="n" maxlength="32"></label>
+<label>Versión de Minecraft<input id="v" value="1.21.1"></label>
+<label>Loader<select id="l"><option>Fabric</option><option>Vanilla</option><option>Quilt</option></select></label>
+<div><button id="cancel">Cancelar</button><button id="ok">Crear</button></div></dialog>
+<p id="err" role="alert"></p>
+</main><script src="app.js"></script></body></html>

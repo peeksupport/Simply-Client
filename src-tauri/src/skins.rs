@@ -123,3 +123,11 @@ pub async fn current_skin(app: tauri::AppHandle) -> Result<Option<String>, Strin
         }
     }).await
 }
+
+#[tauri::command]
+pub async fn skin_reset(app: tauri::AppHandle) -> Result<(), String> {
+    bg(move || {
+        client()?.delete(format!("{API}/skins/active")).bearer_auth(auth::token(&app)?).send().and_then(|r| r.error_for_status()).map_err(s)?;
+        Ok(())
+    }).await
+}

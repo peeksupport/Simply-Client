@@ -4,18 +4,18 @@ use sha1::{Digest, Sha1};
 use std::{fs, path::{Component, Path, PathBuf}, process::Command, sync::{atomic::{AtomicBool, Ordering}, Mutex}, thread, time::Duration};
 use tauri::{Emitter, Manager};
 
-struct File { url: String, path: PathBuf, sha1: Option<String>, size: Option<u64> }
+pub struct File { pub url: String, pub path: PathBuf, pub sha1: Option<String>, pub size: Option<u64> }
 
 fn json(url: &str) -> Result<Value, String> {
     client()?.get(url).send().and_then(|r| r.error_for_status()).map_err(s)?.json().map_err(s)
 }
 fn st(v: &Value) -> Result<&str, String> { v.as_str().ok_or_else(|| "Datos de versión incompletos".into()) }
 
-fn safe(base: &Path, rel: &str) -> Result<PathBuf, String> {
+pub fn safe(base: &Path, rel: &str) -> Result<PathBuf, String> {
     if Path::new(rel).components().all(|c| matches!(c, Component::Normal(_))) { Ok(base.join(rel)) } else { Err(format!("Ruta no válida: {rel}")) }
 }
 
-fn fetch(f: &File) -> Result<(), String> {
+pub fn fetch(f: &File) -> Result<(), String> {
     let good = |b: &[u8]| f.sha1.as_ref().map_or(true, |h| format!("{:x}", Sha1::digest(b)) == *h);
     if let Ok(meta) = fs::metadata(&f.path) {
         let ok = match f.size { Some(n) => meta.len() == n, None => good(&fs::read(&f.path).map_err(s)?) };
@@ -80,7 +80,7 @@ fn maven(name: &str) -> Result<String, String> {
     Ok(format!("{}/{}/{}/{}-{}{extra}.jar", p[0].replace('.', "/"), p[1], p[2], p[1], p[2]))
 }
 
-fn performance_mods(mc: &str, dir: &Path) -> Result<(), String> {
+pub fn performance_mods(mc: &str, dir: &Path) -> Result<(), String> {
     if dir.exists() { return Ok(()); }
     let mut files = Vec::new();
     for slug in ["sodium", "lithium", "ferrite-core"] {

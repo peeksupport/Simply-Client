@@ -30,14 +30,19 @@ async function background(version) {
 }
 const time = sec => sec < 3600 ? `${Math.round(sec / 60)} min` : `${(sec / 3600).toFixed(1)} h`;
 
+const arts = {};
 function cards() {
   const q = $('search').value.toLowerCase();
   $('cards').replaceChildren(...items.map((it, i) => ({ it, i })).filter(x => x.it.name.toLowerCase().includes(q)).map(({ it, i }) => {
-    const b = button('', i === sel, () => { $('all').close(); pick(i); });
-    const n = document.createElement('b'), m = document.createElement('small');
-    n.textContent = it.name; m.textContent = `${it.version} ${it.loader}, ${time(it.played || 0)} jugados`;
-    b.append(n, m); b.dataset.loader = it.loader;
-    return b;
+    const c = document.createElement('div'), img = document.createElement('img'), n = document.createElement('b'), m = document.createElement('small'), row = document.createElement('div');
+    c.className = i === sel ? 'card on' : 'card'; c.dataset.loader = it.loader; row.className = 'row';
+    (arts[it.version] ||= invoke('art', { version: it.version })).then(u => { img.src = u; }).catch(() => { delete arts[it.version]; });
+    n.textContent = it.name; m.textContent = `${it.version} · ${it.loader} · ${(it.ram || cfg.ram) / 1024} GB · ${time(it.played || 0)} jugados`;
+    const choose = button(i === sel ? 'Seleccionada' : 'Seleccionar', false, () => { pick(i); go('home'); });
+    choose.className = 'primary';
+    row.append(choose, button('Mods', false, () => { pick(i); go('store'); }), button('Editar', false, () => { pick(i); edit(it); }));
+    c.append(img, n, m, row);
+    return c;
   }));
 }
 function indicator() {
@@ -114,9 +119,8 @@ async function showMods() {
 }
 
 document.querySelectorAll('[data-win]').forEach(b => b.onclick = () => win[b.dataset.win]().catch(fail));
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
-$('add').onclick = () => edit(null);
-$('grid').onclick = () => { $('search').value = ''; cards(); $('all').showModal(); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog,.page').close());
+$('add').onclick = $('add2').onclick = () => edit(null);
 $('search').oninput = cards;
 $('gear').onclick = () => $('opts').showModal();
 $('more').onclick = e => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; $('del').textContent = 'Eliminar'; };

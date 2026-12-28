@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod art;
+mod content;
 mod auth;
 mod game;
 mod library;
@@ -85,7 +86,7 @@ fn save_instances(app: tauri::AppHandle, items: Vec<Instance>) -> Result<(), Str
 fn main() {
     rpc::start();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art, rpc::rpc, library::duplicate, library::mods, library::mod_toggle, library::versions, skins::skin_rename, skins::current_skin])
+        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art, rpc::rpc, library::duplicate, library::mods, library::mod_toggle, library::versions, skins::skin_rename, skins::current_skin, skins::skin_reset, content::news, content::open_url, content::open_data, content::mod_search, content::mod_install, content::screenshots, content::screenshot, content::screenshot_delete])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar Simply Client");
 }

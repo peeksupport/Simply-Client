@@ -64,3 +64,22 @@ input[type=checkbox]:checked{background:var(--blue)}input[type=checkbox]:checked
 #dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--panel)}
 .pop{position:fixed;top:66px;right:110px;z-index:5;width:250px;max-height:60vh;overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px #000b;animation:up .22s var(--e)}
 .pop button{width:100%;margin-top:6px}.pop p{margin:0 0 10px}.pop small{display:block;color:var(--dim)}
+#side{position:fixed;inset:0 auto 0 0;width:72px;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;background:var(--panel);border-right:1px solid var(--line)}
+#side i{flex:1}#side #logo{margin-bottom:10px}#side .ico{width:46px;height:46px;border-radius:14px;border-color:transparent;background:none;color:var(--dim)}#side svg{width:21px}
+#side .ico.on{background:var(--blue)!important;color:#fff;box-shadow:0 8px 24px color-mix(in srgb,var(--blue) 55%,transparent)}#side .ico:hover:enabled{transform:scale(1.08);color:#fff}
+header{margin-left:72px}header #tabwrap{margin-right:auto}body:not([data-view=home]) :is(#tabwrap,header #add,footer,#bg,#shade){visibility:hidden}
+#bg,#shade{left:72px;width:calc(100% - 72px)}footer{left:116px}
+.page{position:fixed;inset:60px 0 0 72px;overflow:auto;padding:26px 40px 40px;background:var(--bg);animation:up .35s var(--e)}
+#opts,#wardrobe,#all{width:auto}.head{display:flex;align-items:center;gap:14px;margin-bottom:20px}.head h2{margin:0 auto 0 0;font-size:32px}.head input{max-width:360px;margin:0}#mq{flex:1;max-width:none}
+.seg{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;margin-right:auto}.seg button{border-color:transparent;background:none}.seg button.on{background:var(--btn)}.head .seg:not(:first-child){margin:0}
+.grid,#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;max-height:none;overflow:visible}.grid.two{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+.card,#cards .card{display:flex;flex-direction:column;gap:8px;padding:14px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;animation:up .35s var(--e) both}
+.card.on{border-color:var(--blue)}.card>img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--btn)}.card span{display:grid;gap:5px;flex:1}.card em{font-style:normal;color:var(--dim)}.card small{color:var(--dim)}
+.card .row{justify-content:flex-start;margin-top:6px}.card.hero{grid-column:1/-1;flex-direction:row;align-items:center}.card.hero>img{width:58%}
+.card.mod{flex-direction:row;align-items:center;gap:14px}.card.mod>img{width:72px;aspect-ratio:1}
+.side{height:auto;grid-template-columns:210px 1fr}[data-page] label{padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--text)}
+.cols{grid-template-columns:minmax(280px,360px) 1fr}.cols>div:first-child{order:2}#wardrobe .cols{grid-template-columns:1fr 360px}#stage{height:460px}
+#skins{height:auto;max-height:260px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#skins button{position:relative}#skins .inuse::after{content:"En uso";position:absolute;top:6px;left:6px;padding:2px 8px;font-size:11px;border-radius:10px;background:var(--blue)}
+#viewer{width:min(1100px,92vw)}#big{width:100%;border-radius:10px}
+.pop{left:82px;right:auto;bottom:14px;top:auto;width:300px}.pop .who{display:flex;gap:12px;align-items:center}#phead{position:static;width:52px;height:52px;border-radius:12px;background:var(--btn)}.quick{display:flex;gap:6px}
+@media(max-width:1000px){#wardrobe .cols{grid-template-columns:1fr}.grid.two{grid-template-columns:1fr}}

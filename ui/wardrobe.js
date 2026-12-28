@@ -23,10 +23,11 @@ async function preview(skin) {
     model.append(c);
   }
   parts.forEach(([w,h,d,x,y,base,over], i) => [base, over].forEach((uv, layer) => {
-    if (layer && old && i) return;
+    if (layer && (!$('outer').checked || old && i)) return;
     const box = document.createElement('div');
     box.style.transform = `translate3d(${x*S}px,${y*S}px,0) scale3d(${layer?1.1:1},${layer?1.06:1},${layer?1.1:1})`;
-    if (i > 1 && $('walk').checked) {
+    if (i > 1 && $('pose').value !== 'idle') {
+      box.style.animationDuration = $('pose').value === 'run' ? '.45s' : '1.2s';
       box.className = 'swing';
       const vars = { x: `${x*S}px`, y: `${(y-h/2)*S}px`, h: `${h/2*S}px`, a: `${(i === 2 || i === 5 ? 1 : -1)*25}deg`, s: layer ? 1.1 : 1 };
       for (const [k, val] of Object.entries(vars)) box.style.setProperty('--' + k, val);
@@ -64,7 +65,7 @@ async function load() {
       const b = button(k.name, false, () => { [...$('skins').children].forEach(x => x.classList.toggle('on', x === b)); preview(k); }), face = document.createElement('canvas'), img = new Image();
       face.width = face.height = 8;
       img.onload = () => { const g = face.getContext('2d'); g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); };
-      img.src = k.data; b.prepend(face);
+      img.src = k.data; b.prepend(face); b.classList.toggle('inuse', k === w.current);
       return b;
     }));
     if (!list.length) $('skins').textContent = 'Agregá tu primera skin.';
@@ -95,7 +96,9 @@ $('forget').onclick = async () => {
   if (selected?.id && await act('skin_delete', { id: selected.id })) { selected = null; load(); }
 };
 $('capes').onchange = async () => { await act('cape', { id: $('capes').value || null }); };
-$('walk').onchange = () => preview(selected);
+$('pose').onchange = $('outer').onchange = () => preview(selected);
+$('scolor').oninput = () => $('stage').style.setProperty('--blue', $('scolor').value);
+$('reset-skin').onclick = async () => { if (await act('skin_reset')) { selected = null; await load(); refreshHead(); } };
 $('rename').onclick = async () => {
   const name = $('player').value.trim();
   if (!selected?.id || !name) return note('Elegí una skin guardada y escribí el nombre nuevo en el campo de texto');

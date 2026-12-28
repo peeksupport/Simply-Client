@@ -3,13 +3,12 @@ const stored = k => { try { return localStorage.getItem(k); } catch { return nul
 const keep = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
 
 async function drawHead(data) {
-  const g = $('head').getContext('2d');
-  g.clearRect(0, 0, 8, 8);
+  const all = [$('head'), $('phead')].map(c => c.getContext('2d'));
+  all.forEach(g => g.clearRect(0, 0, 8, 8));
   $('wear').classList.toggle('empty', !data);
   if (!data) return;
   const img = new Image(); img.src = data; await img.decode();
-  g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8);
-  g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8);
+  all.forEach(g => { g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); });
 }
 function setHead(data) { keep('head', data); drawHead(data).catch(console.warn); }
 async function refreshHead() {

@@ -1,18 +1,24 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><title>Simply Client</title><link rel="stylesheet" href="style.css"></head><body>
 <img id="bg" alt=""><div id="shade"></div>
+<nav id="side"><img id="logo" src="logo.png" alt=""><button class="ico" data-go="home" title="Inicio"><svg viewBox="0 0 16 16"><path d="M2 7.500 8 2l6 5.500M3.500 6.500V14h9V6.500"/></svg></button><button class="ico" data-go="all" title="Instancias" id=grid><svg viewBox="0 0 16 16"><path d="M8 2 1.500 5 8 8l6.500-3zM1.500 8 8 11l6.500-3M1.500 11 8 14l6.500-3"/></svg></button><button class="ico" data-go="store" title="Mods"><svg viewBox="0 0 16 16"><path d="M11 11l3.500 3.500M12.500 7a5.500 5.500 0 1 1-11 0 5.500 5.500 0 0 1 11 0"/></svg></button><button class="ico" data-go="news" title="Noticias"><svg viewBox="0 0 16 16"><path d="M2 3h9v10H3a1 1 0 0 1-1-1zM11 6h3v6a1 1 0 0 1-2 0M4 6h5M4 8.500h5M4 11h3"/></svg></button><button class="ico" data-go="shots" title="Capturas"><svg viewBox="0 0 16 16"><path d="M2 3h12v10H2zM2 11l4-4 5 6M10.500 6h.1"/></svg></button><button class="ico" data-go="wardrobe" title="Armario"><svg viewBox="0 0 16 16"><path d="M5.500 2 1.500 5l1.500 2.500L4.500 7v7h7V7l1.500.5L14.500 5l-4-3a2.500 2 0 0 1-5 0"/></svg></button><i></i><button class="ico" id="acc" title="Cuenta"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.8"/><path d="M2.8 14c.4-3 2.5-4.5 5.2-4.5s4.8 1.5 5.2 4.5"/></svg></button><button class="ico" id="bell" title="Notificaciones"><svg viewBox="0 0 16 16"><path d="M3 11.5c1.200-1 1.200-2.500 1.200-5a3.800 3.800 0 0 1 7.6 0c0 2.500 0 4 1.200 5zM6.500 14h3"/></svg><span id="dot" hidden></span></button><button id="wear" class="empty" title="Armario"><canvas id="head" width="8" height="8"></canvas></button></nav>
 <header data-tauri-drag-region>
-  <img id="logo" src="logo.png" alt="">
-  <button class="ico" id="grid" title="Todas las instancias"><svg viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button>
+  
+  
   <div id="tabwrap" data-tauri-drag-region><div id="tabs" data-tauri-drag-region></div><span id="ind"></span></div><button class="ico" id="add" title="Nueva instancia">+</button>
   <b id="title" data-tauri-drag-region></b>
-  <button id="upd" class="primary" hidden></button><button class="ico" id="acc" title="Cuenta"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.8"/><path d="M2.8 14c.4-3 2.5-4.5 5.2-4.5s4.8 1.5 5.2 4.5"/></svg></button>
-  <button class="ico" id="bell" title="Notificaciones"><svg viewBox="0 0 16 16"><path d="M3 11.5c1.200-1 1.200-2.500 1.200-5a3.800 3.800 0 0 1 7.6 0c0 2.500 0 4 1.200 5zM6.500 14h3"/></svg><span id="dot" hidden></span></button>
-  <button id="wear" class="empty" title="Armario"><canvas id="head" width="8" height="8"></canvas></button>
-  <button class="ico" id="gear" title="Ajustes"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><circle cx="8" cy="8" r="5.5" stroke-dasharray="2.6 1.7"/></svg></button>
+  <button id="upd" class="primary" hidden></button>
+  
+  
+  
   <button class="ico win" data-win="minimize" title="Minimizar">─</button><button class="ico win" data-win="toggleMaximize" title="Maximizar">□</button><button class="ico win" data-win="close" title="Cerrar">✕</button>
 </header>
-<div class="pop" id="userpop" hidden><p id="popname"></p><button id="acct"></button></div>
+<div class="pop" id="userpop" hidden><div class="who"><canvas id="phead" width="8" height="8"></canvas><div><b id="popname"></b><small id="stats"></small></div></div>
+  <button id="gear">Configuración</button><div class="quick"><button id="qrpc">Discord RPC</button><button id="qanim">Animaciones</button></div><button id="home-folder">Abrir carpeta del launcher</button><button id="acct"></button></div>
 <div class="pop" id="bellpop" hidden><div id="notes"></div><button id="clear">Borrar todo</button></div>
+<section class="page" id="store" hidden><div class="head"><h2>Buscar contenido</h2><small id="target"></small></div><div class="head"><div class="seg"><button data-kind="mod" class=on>Mods</button><button data-kind="resourcepack">Texturas</button><button data-kind="shader">Shaders</button></div><input id="mq" placeholder="Buscar en Modrinth"></div><div id="results" class="grid two"></div></section>
+<section class="page" id="news" hidden><div class="head"><h2>Noticias</h2><div class="seg"><button data-feed="minecraft" class="on">Minecraft</button><button data-feed="client">Simply Client</button></div><button id="refresh">Actualizar</button></div><div id="newslist" class="grid"></div></section>
+<section class="page" id="shots" hidden><div class="head"><h2>Capturas</h2></div><div id="shotlist" class="grid"></div></section>
+<dialog id="viewer"><img id="big" alt="Captura"><div class="row"><button id="shotdel">Eliminar</button><button data-close>Cerrar</button></div></dialog>
 <footer><div id="info"><h1 id="name"></h1><p id="meta"></p></div>
   <div class="actions"><button id="play">Jugar</button><button id="stop" hidden>■ Detener</button><button class="ico big" id="more" title="Más opciones">⋮</button>
   <div id="menu" hidden><button id="editbtn">Editar</button><button id="modsbtn">Mods</button><button id="dup">Duplicar</button><button id="folder">Abrir carpeta</button><button id="del">Eliminar</button></div></div></footer>
@@ -22,21 +28,22 @@
   <label>Loader<select id="l"><option>Fabric</option><option>Vanilla</option><option>Quilt</option></select></label>
   <label>Memoria de esta instancia<select id="iram"><option value="0">La general</option><option value="2048">2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option><option value="6144">6 GB</option><option value="8192">8 GB</option><option value="12288">12 GB</option></select></label>
   <div class="row"><button data-close>Cancelar</button><button class="primary" id="ok">Crear</button></div></dialog>
-<dialog id="all"><h2>Tus instancias</h2><input id="search" placeholder="Buscar"><div id="cards"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
-<dialog id="opts"><h2>Configuración</h2><div class="side"><nav><button class="on" data-tab="game">Juego</button><button data-tab="look">Apariencia</button><button data-tab="discord">Discord</button><button data-tab="app">Cuenta y app</button></nav><div>
+<section class="page" id="all" hidden><div class="head"><h2>Instancias</h2><button class="primary" id="add2">+ Nueva instancia</button></div><input id="search" placeholder="Buscar"><div id="cards"></div><div class="row"></div></section>
+<section class="page" id="opts" hidden><div class="head"><h2>Configuración</h2><input id="sq" placeholder="Buscar ajustes"></div><div class="side"><nav><button class="on" data-tab="game">Juego</button><button data-tab="look">Apariencia</button><button data-tab="discord">Discord</button><button data-tab="app">Cuenta y app</button></nav><div>
   <div data-page="game"><label>Memoria para Minecraft: <b id="ramv"></b><input type="range" id="ram" data-cfg="ram" min="2048" max="12288" step="1024"></label>
     <div class="line"><label>Ancho<input type="number" data-cfg="width"></label><label>Alto<input type="number" data-cfg="height"></label></div>
     <label>Argumentos de Java extra<input data-cfg="jvm"></label><label class="check"><input type="checkbox" data-cfg="minimize">Minimizar al jugar</label></div>
   <div data-page="look" hidden><div class="sw"><button style="background:#0026ff" data-color="#0026ff" title="Azul"></button><button style="background:#6d3cf5" data-color="#6d3cf5" title="Violeta"></button><button style="background:#0f8a5f" data-color="#0f8a5f" title="Verde"></button><button style="background:#c92a3e" data-color="#c92a3e" title="Rojo"></button><button style="background:#c2620c" data-color="#c2620c" title="Naranja"></button></div><label>Color personalizado<input type="color" data-cfg="accent"></label><label>Oscurecer el fondo<input type="range" min="0" max="90" data-cfg="dim"></label><label class="check"><input type="checkbox" data-cfg="anim">Animaciones</label><button id="reset">Restablecer configuración</button></div>
   <div data-page="discord" hidden><label class="check"><input type="checkbox" data-cfg="rpc">Mostrar mi actividad en Discord</label><p id="rpcstate"></p></div>
   <div data-page="app" hidden><p id="who"></p><button id="out">Cerrar sesión</button><p id="ver"></p><button id="check">Buscar actualizaciones</button></div>
-  </div></div><div class="row"><button class="primary" data-close>Listo</button></div></dialog>
+  </div></div><div class="row"></div></section>
 <dialog id="mods"><h2>Mods</h2><p>Tocá un mod para activarlo o desactivarlo.</p><div id="modlist"></div><div class="row"><button data-close>Cerrar</button></div></dialog>
-<dialog id="wardrobe"><h2>Armario</h2><div class="cols"><div><div id="stage" title="Arrastrá para girar, usá la rueda para acercar"><div id="model"></div></div><label class="check">Girar solo<input type="checkbox" id="spin"></label></div><div>
+<section class="page" id="wardrobe" hidden><h2>Armario</h2><div class="cols"><div><div id="stage" title="Arrastrá para girar, usá la rueda para acercar"><div id="model"></div></div><label class="check">Girar solo<input type="checkbox" id="spin"></label></div><div>
   <div id="skins"></div>
   <div class="line"><label>Modelo<select id="variant"><option value="classic">Clásico</option><option value="slim">Delgado</option></select></label><label>Capa<select id="capes"></select></label></div>
-  <label class="check"><input type="checkbox" id="walk" checked>Animar al caminar</label>
+  <div class="line"><label>Pose<select id="pose"><option value="idle">Quieto</option><option value="walk" selected>Caminar</option><option value="run">Correr</option></select></label><label>Color del escenario<input type="color" id="scolor" value="#0026ff"></label></div>
+  <label class="check">Mostrar capa exterior<input type="checkbox" id="outer" checked></label>
   <div class="line"><input id="player" placeholder="Nombre de un jugador" maxlength="16"><button id="copy">Copiar skin</button></div>
   <label>Subir un PNG<input type="file" id="file" accept="image/png"></label></div></div>
-  <p id="werr" role="alert"></p><div class="row"><button id="rename">Renombrar</button><button id="forget">Quitar de la biblioteca</button><button data-close>Cerrar</button><button class="primary" id="apply">Usar esta skin</button></div></dialog>
-<script src="app.js"></script><script src="wardrobe.js"></script><script src="topbar.js"></script></body></html>
+  <p id="werr" role="alert"></p><div class="row"><button id="rename">Renombrar</button><button id="reset-skin">Skin por defecto</button><button id="forget">Quitar de la biblioteca</button><button class="primary" id="apply">Usar esta skin</button></div></section>
+<script src="app.js"></script><script src="wardrobe.js"></script><script src="topbar.js"></script><script src="pages.js"></script></body></html>

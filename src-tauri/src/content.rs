@@ -43,7 +43,7 @@ fn loaders(kind: &str, loader: &str) -> Option<&'static str> {
 }
 
 #[tauri::command]
-pub async fn mod_search(query: String, kind: String, version: String, loader: String) -> Result<Value, String> {
+pub async fn mod_search(query: String, kind: String, version: String, loader: String, category: String) -> Result<Value, String> {
     bg(move || {
         let mut facets = vec![vec![format!("project_type:{kind}")], vec![format!("versions:{version}")]];
         if kind == "mod" {
@@ -51,6 +51,7 @@ pub async fn mod_search(query: String, kind: String, version: String, loader: St
             if loader == "Quilt" { l.push("categories:quilt".into()); }
             facets.push(l);
         }
+        if !category.is_empty() { facets.push(vec![format!("categories:{category}")]); }
         let r = get("https://api.modrinth.com/v2/search", &[("query", query), ("limit", "30".into()), ("facets", serde_json::to_string(&facets).map_err(s)?)])?;
         Ok(r["hits"].clone())
     }).await
@@ -75,6 +76,7 @@ pub async fn mod_install(app: tauri::AppHandle, id: String, project: String, kin
             let f = v["files"].as_array().and_then(|a| a.iter().find(|f| f["primary"] == true).or(a.first())).ok_or("No hay una versión compatible")?;
             let url = f["url"].as_str().filter(|u| u.starts_with("https://cdn.modrinth.com/")).ok_or("Descarga no válida")?;
             let name = f["filename"].as_str().ok_or("Archivo sin nombre")?;
+            if !f["hashes"]["sha1"].is_string() { return Err("Descarga sin suma de verificación".into()); }
             if !dir.join(format!("{name}.disabled")).exists() {
                 game::fetch(&game::File { url: url.into(), path: game::safe(&dir, name)?, sha1: f["hashes"]["sha1"].as_str().map(String::from), size: None })?;
             }

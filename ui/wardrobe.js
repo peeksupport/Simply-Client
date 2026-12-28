@@ -45,27 +45,43 @@ async function preview(skin) {
   }));
   turn();
 }
-const turn = () => { $('model').style.transform = `scale(${zoom}) rotateX(-8deg) rotateY(${angle}deg)`; };
+let pitch = -8;
+const turn = () => { $('model').style.transform = `scale(${zoom}) rotateX(${pitch}deg) rotateY(${angle}deg)`; };
 $('stage').onwheel = e => { e.preventDefault(); zoom = Math.min(1.5, Math.max(.6, zoom - e.deltaY / 1000)); turn(); };
 (function spin() {
   if ($('wardrobe').open && $('spin').checked && !document.body.classList.contains('still')) { angle += .4; turn(); }
   requestAnimationFrame(spin);
 })();
 $('stage').onpointerdown = e => $('stage').setPointerCapture(e.pointerId);
-$('stage').onpointermove = e => { if (e.buttons) { angle += e.movementX; turn(); } };
+$('stage').onpointermove = e => { if (e.buttons) { angle += e.movementX; pitch = Math.max(-40, Math.min(30, pitch - e.movementY / 2)); turn(); } };
 $('variant').onchange = () => selected && preview({ ...selected, variant: $('variant').value });
 
+const favorites = () => { try { return JSON.parse(localStorage.getItem('favs')) || []; } catch { return []; } };
 async function load() {
   note(''); $('skins').textContent = 'Cargando…';
   try {
     const w = await invoke('wardrobe');
     const list = [...(w.current ? [w.current] : []), ...w.library];
     capes = w.capes;
+    const favs = favorites();
+    list.sort((a, b) => favs.includes(b.id) - favs.includes(a.id));
     $('skins').replaceChildren(...list.map(k => {
       const b = button(k.name, false, () => { [...$('skins').children].forEach(x => x.classList.toggle('on', x === b)); preview(k); }), face = document.createElement('canvas'), img = new Image();
       face.width = face.height = 8;
       img.onload = () => { const g = face.getContext('2d'); g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); };
-      img.src = k.data; b.prepend(face); b.classList.toggle('inuse', k === w.current);
+      img.src = k.data; b.prepend(face);
+      b.ondblclick = () => { preview(k); $('apply').click(); };
+      if (k.id) {
+        const star = document.createElement('i');
+        star.className = favs.includes(k.id) ? 'star on' : 'star'; star.textContent = '★'; star.title = 'Favorita';
+        star.onclick = e => {
+          e.stopPropagation();
+          const f = favorites();
+          try { localStorage.setItem('favs', JSON.stringify(f.includes(k.id) ? f.filter(x => x !== k.id) : [...f, k.id])); } catch {}
+          load();
+        };
+        b.append(star);
+      } b.classList.toggle('inuse', k === w.current);
       return b;
     }));
     if (!list.length) $('skins').textContent = 'Agregá tu primera skin.';

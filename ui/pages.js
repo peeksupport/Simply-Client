@@ -41,7 +41,7 @@ async function search() {
   if (!it) return $('results').replaceChildren();
   $('results').textContent = 'Buscando…';
   try {
-    const hits = await invoke('mod_search', { query: $('mq').value, kind, version: it.version, loader: it.loader });
+    const hits = await invoke('mod_search', { query: $('mq').value, kind, version: it.version, loader: it.loader, category: $('cat').value });
     if (mine !== turnId) return;
     $('results').replaceChildren(...hits.map(h => {
       const row = el('div', 'card mod'), img = el('img'), t = el('span'), b = el('button', 'primary', 'Instalar');

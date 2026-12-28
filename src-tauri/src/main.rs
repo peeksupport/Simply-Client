@@ -2,6 +2,7 @@
 
 mod art;
 mod content;
+mod extra;
 mod auth;
 mod game;
 mod library;
@@ -76,6 +77,10 @@ fn load_instances(app: tauri::AppHandle) -> Result<Vec<Instance>, String> {
 
 #[tauri::command]
 fn save_instances(app: tauri::AppHandle, items: Vec<Instance>) -> Result<(), String> {
+    let clean = |x: &str, extra: &str| !x.is_empty() && x.len() <= 40 && x.chars().all(|c| c.is_ascii_alphanumeric() || extra.contains(c));
+    if items.iter().any(|i| !clean(&i.id, "") || !clean(&i.version, ".-_ ") || !clean(&i.loader, "") || i.name.chars().count() > 80) {
+        return Err("Datos de instancia no válidos".into());
+    }
     let path = file(&app)?;
     let tmp = path.with_extension("tmp");
     let text = serde_json::to_string_pretty(&items).map_err(|e| e.to_string())?;
@@ -86,7 +91,7 @@ fn save_instances(app: tauri::AppHandle, items: Vec<Instance>) -> Result<(), Str
 fn main() {
     rpc::start();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art, rpc::rpc, library::duplicate, library::mods, library::mod_toggle, library::versions, skins::skin_rename, skins::current_skin, skins::skin_reset, content::news, content::open_url, content::open_data, content::mod_search, content::mod_install, content::screenshots, content::screenshot, content::screenshot_delete])
+        .invoke_handler(tauri::generate_handler![load_instances, save_instances, update::update_available, update::install_update, skins::wardrobe, skins::skin_add, skins::skin_from_player, skins::skin_delete, skins::skin_apply, skins::cape, auth::login, auth::account, auth::logout, game::play, game::stop, game::open_folder, art::art, rpc::rpc, library::duplicate, library::mods, library::mod_toggle, library::versions, skins::skin_rename, skins::current_skin, skins::skin_reset, content::news, content::open_url, content::open_data, content::mod_search, content::mod_install, content::screenshots, content::screenshot, content::screenshot_delete, extra::logs, extra::clear_cache, extra::instance_trash, extra::skin_export])
         .run(tauri::generate_context!())
         .expect("no se pudo iniciar Simply Client");
 }

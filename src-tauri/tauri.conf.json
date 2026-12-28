@@ -1,5 +1,5 @@
-{ "productName": "Simply Client", "version": "0.8.1", "identifier": "com.dailystudios.simplyclient",
+{ "productName": "Simply Client", "version": "0.10.0", "identifier": "com.dailystudios.simplyclient",
   "build": { "frontendDist": "../ui" },
-  "app": { "withGlobalTauri": true, "security": { "csp": "default-src 'self'; img-src 'self' data: https://launchercontent.mojang.com https://cdn.modrinth.com; connect-src ipc: http://ipc.localhost" },
+  "app": { "withGlobalTauri": true, "security": { "csp": "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self' data: https://launchercontent.mojang.com https://cdn.modrinth.com; connect-src ipc: http://ipc.localhost" },
     "windows": [{ "title": "Simply Client", "decorations": false, "dragDropEnabled": false, "width": 1100, "height": 680, "minWidth": 800, "minHeight": 520 }] },
   "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/icon.png", "icons/icon.ico"] } }

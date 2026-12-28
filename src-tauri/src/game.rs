@@ -122,7 +122,7 @@ fn run(app: &tauri::AppHandle, inst: Instance, opt: Options) -> Result<u64, Stri
 
     let jar = root.join("versions").join(&inst.version).join("client.jar");
     let c = &v["downloads"]["client"];
-    let mut files = vec![File { url: st(&c["url"])?.into(), path: jar.clone(), sha1: c["sha1"].as_str().map(String::from), size: c["size"].as_u64() }];
+    let mut files = vec![File { url: st(&c["url"])?.into(), path: jar.clone(), sha1: c["sha1"].as_str().map(String::from), size: None }];
     let mut cp = Vec::new();
     for l in v["libraries"].as_array().into_iter().flatten().filter(|l| allowed(l)) {
         if !l["natives"].is_null() { return Err("Por ahora solo Minecraft 1.19 o más nuevo".into()); }
@@ -162,7 +162,7 @@ fn run(app: &tauri::AppHandle, inst: Instance, opt: Options) -> Result<u64, Stri
     for (rel, f) in runtime["files"].as_object().ok_or("Java sin archivos")? {
         if f["type"] != "file" { continue; }
         let raw = &f["downloads"]["raw"];
-        files.push(File { url: st(&raw["url"])?.into(), path: safe(&java, rel)?, sha1: raw["sha1"].as_str().map(String::from), size: raw["size"].as_u64() });
+        files.push(File { url: st(&raw["url"])?.into(), path: safe(&java, rel)?, sha1: raw["sha1"].as_str().map(String::from), size: None });
     }
 
     step("Descargando archivos… (la primera vez tarda)");

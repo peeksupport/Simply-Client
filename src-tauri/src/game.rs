@@ -29,7 +29,7 @@ pub fn fetch(f: &File) -> Result<(), String> {
     fs::rename(tmp, &f.path).map_err(s)
 }
 
-fn download(files: Vec<File>, app: Option<&tauri::AppHandle>) -> Result<(), String> {
+pub fn download(files: Vec<File>, app: Option<&tauri::AppHandle>) -> Result<(), String> {
     let total = files.len().max(1);
     let done = std::sync::atomic::AtomicUsize::new(0);
     let queue = Mutex::new(files.into_iter());

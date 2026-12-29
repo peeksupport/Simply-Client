@@ -71,6 +71,10 @@ fn store(app: &tauri::AppHandle, x: &Session) -> Result<(), String> {
     *CACHE.lock().map_err(s)? = Some((Instant::now(), x.token.clone()));
     let dir = data(app)?;
     fs::write(dir.join("auth.bin"), dpapi(x.refresh.as_bytes(), true)?).map_err(s)?;
+    let all = dir.join("accounts");
+    fs::create_dir_all(&all).map_err(s)?;
+    fs::write(all.join(format!("{}.bin", x.uuid)), dpapi(x.refresh.as_bytes(), true)?).map_err(s)?;
+    fs::write(all.join(format!("{}.txt", x.uuid)), &x.name).map_err(s)?;
     fs::write(dir.join("account.txt"), &x.name).map_err(s)
 }
 
@@ -143,6 +147,33 @@ pub fn account(app: tauri::AppHandle) -> Option<String> {
 pub fn logout(app: tauri::AppHandle) -> Result<(), String> {
     *CACHE.lock().map_err(s)? = None;
     let dir = data(&app)?;
+    for (id, _, on) in accounts(app.clone())? {
+        if on { for ext in ["bin", "txt"] { let _ = fs::remove_file(dir.join("accounts").join(format!("{id}.{ext}"))); } }
+    }
     let _ = fs::remove_file(dir.join("account.txt"));
     fs::remove_file(dir.join("auth.bin")).map_err(s)
+}
+
+#[tauri::command]
+pub fn accounts(app: tauri::AppHandle) -> Result<Vec<(String, String, bool)>, String> {
+    let dir = data(&app)?;
+    let active = fs::read_to_string(dir.join("account.txt")).unwrap_or_default();
+    let Ok(list) = fs::read_dir(dir.join("accounts")) else { return Ok(Vec::new()) };
+    Ok(list.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "txt")).filter_map(|e| {
+        let id = e.path().file_stem()?.to_string_lossy().into_owned();
+        let name = fs::read_to_string(e.path()).ok()?;
+        let on = name == active;
+        Some((id, name, on))
+    }).collect())
+}
+
+#[tauri::command]
+pub fn account_use(app: tauri::AppHandle, id: String) -> Result<String, String> {
+    if !id.chars().all(|c| c.is_ascii_alphanumeric()) { return Err("Cuenta no válida".into()); }
+    let dir = data(&app)?;
+    let name = fs::read_to_string(dir.join("accounts").join(format!("{id}.txt"))).map_err(s)?;
+    fs::copy(dir.join("accounts").join(format!("{id}.bin")), dir.join("auth.bin")).map_err(s)?;
+    fs::write(dir.join("account.txt"), &name).map_err(s)?;
+    *CACHE.lock().map_err(s)? = None;
+    Ok(name)
 }

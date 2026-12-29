@@ -36,8 +36,8 @@ $('refresh').onclick = () => loadNews(true);
 
 let kind = 'mod', turnId = 0, timer;
 async function search() {
-  const it = items[sel], mine = ++turnId;
-  $('target').textContent = it ? `Se instala en ${it.name} (${it.version})` : 'Primero creá una instancia';
+  const pack = kind === 'modpack', it = items[sel] ?? (pack ? { name: '', version: '', loader: 'Fabric' } : null), mine = ++turnId;
+  $('target').textContent = pack ? 'Cada modpack crea una instancia nueva' : it ? `Se instala en ${it.name} (${it.version})` : 'Primero creá una instancia';
   if (!it) return $('results').replaceChildren();
   $('results').textContent = 'Buscando…';
   try {
@@ -50,6 +50,7 @@ async function search() {
       b.onclick = async () => {
         b.disabled = true; b.textContent = 'Instalando…';
         try {
+          if (pack) { await addPack(await invoke('pack_install', { project: h.project_id })); b.textContent = 'Instalado'; return; }
           await invoke('mod_install', { id: it.id, project: h.project_id, kind, version: it.version, loader: it.loader });
           b.textContent = 'Instalado'; notify(`${h.title} instalado en ${it.name}`);
         } catch (e) { b.disabled = false; b.textContent = 'Reintentar'; fail(e); }

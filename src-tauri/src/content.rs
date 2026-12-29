@@ -45,8 +45,9 @@ fn loaders(kind: &str, loader: &str) -> Option<&'static str> {
 #[tauri::command]
 pub async fn mod_search(query: String, kind: String, version: String, loader: String, category: String) -> Result<Value, String> {
     bg(move || {
-        let mut facets = vec![vec![format!("project_type:{kind}")], vec![format!("versions:{version}")]];
-        if kind == "mod" {
+        let mut facets = vec![vec![format!("project_type:{kind}")]];
+        if kind != "modpack" { facets.push(vec![format!("versions:{version}")]); }
+        if kind == "mod" || kind == "modpack" {
             let mut l = vec!["categories:fabric".to_string()];
             if loader == "Quilt" { l.push("categories:quilt".into()); }
             facets.push(l);
